@@ -31,9 +31,14 @@ from . import target_specs
 # kept only for reproducing/comparing against that history, not as
 # anyone's default going forward: the sweep found it wasn't a robust
 # improvement over the smaller options, and its own head alone held
-# ~87% of the whole model's parameters. 'minimal' is a new,
+# ~90% of the whole model's parameters. 'minimal' is a new,
 # untested-by-that-sweep point close to a standard ResNet head shape
 # (no wide expansion after global average pooling).
+# Note on naming: large through small follow a consistent pattern
+# (halving the widest layer, dropping one layer at each step); 'tiny'
+# continues that pattern to [32,16,8,4]. 'minimal' was added
+# separately as a two-layer alternative [64,32]. Despite the name,
+# minimal holds more parameters than tiny (10,625 vs 4,985).
 HEAD_PRESETS = {
     'large': [2048, 1024, 256, 128, 64],
     'medium': [512, 256, 128, 64, 32],

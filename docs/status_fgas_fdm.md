@@ -128,14 +128,14 @@ The first use of the new `--head-size` flag, which replaced the hardcoded head. 
 
 | target | head | narrowest layer | head params | backbone params | seed 42 | seed 7 | mean |
 |---|---|---|---|---|---|---|---|
+| fgas | large (2048..64) | 64 | 2,675,073 | 310,960 | 0.6015 | 0.5701 | 0.5858 |
+| fgas | small (128..8) | 8 | 28,145 | 310,960 | 0.6150 | 0.6110 | 0.6130 |
 | fgas | minimal (64/32) | 32 | 10,625 | 310,960 | 0.6228 | 0.6154 | 0.6191 |
 | fgas | tiny (32/16/8/4) | 4 | 4,985 | 310,960 | 0.6163 | 0.6187 | 0.6175 |
-| fgas | small (128..8) | 8 | 28,145 | 310,960 | 0.6150 | 0.6110 | 0.6130 |
-| fgas | large (2048..64) | 64 | 2,675,073 | 310,960 | 0.6015 | 0.5701 | 0.5858 |
+| fdm | large (2048..64) | 64 | 2,675,073 | 310,960 | 0.7523 | 0.7317 | 0.7420 |
+| fdm | small (128..8) | 8 | 28,145 | 310,960 | 0.7585 | 0.7728 | 0.7657 |
 | fdm | minimal (64/32) | 32 | 10,625 | 310,960 | 0.7631 | 0.7694 | 0.7663 |
 | fdm | tiny (32/16/8/4) | 4 | 4,985 | 310,960 | 0.7331 | 0.7618 | 0.7475 |
-| fdm | small (128..8) | 8 | 28,145 | 310,960 | 0.7585 | 0.7728 | 0.7657 |
-| fdm | large (2048..64) | 64 | 2,675,073 | 310,960 | 0.7523 | 0.7317 | 0.7420 |
 
 (fgas large seed 42 is `lively-morning-94`, reused rather than rerun. It ran 100 epochs and peaked at 40, inside this sweep's budget, so its best checkpoint is comparable.)
 

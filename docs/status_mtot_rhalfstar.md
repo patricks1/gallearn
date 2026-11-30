@@ -25,8 +25,8 @@ the best.
 | head | narrowest layer | head params | backbone params | R² (s42) | R² (s7) | R² (mean) | MAE (s42) | MAE (s7) | MAE (mean) |
 |------|-----------------|-------------|-----------------|----------|---------|-----------|-----------|----------|------------|
 | small (128..8) | 8 | 28,145 | 310,960 | 0.7873 | 0.8175 | 0.8024 | 0.3404 dex | 0.3160 dex | 0.3282 dex |
-| tiny (32/16/8/4) | 4 | 4,985 | 310,960 | 0.8218 | 0.8096 | 0.8157 | 0.3131 dex | 0.3107 dex | 0.3119 dex |
 | minimal (64/32) | 32 | 10,625 | 310,960 | 0.7989 | 0.8073 | 0.8031 | 0.3092 dex | 0.3242 dex | 0.3167 dex |
+| tiny (32/16/8/4) | 4 | 4,985 | 310,960 | 0.8218 | 0.8096 | 0.8157 | 0.3131 dex | 0.3107 dex | 0.3119 dex |
 
 (small seed 42 ran on 2026-11-20, before the `_galfiltered_` naming
 convention was adopted for run names, but against the same galfiltered

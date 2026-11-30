@@ -204,6 +204,8 @@ Unlike the head-width sweep, this result isn't ambiguous: both smaller backbones
 
 (The large row's seed 42 result is `dropout_ab_fixed_resnet` from the dropout A/B above, reused as the capacity anchor since it's the exact same architecture and hyperparameters.)
 
+(Naming note: minimal and tiny were designed along different axes. Large through small follow a consistent pattern — halving the widest layer at each step, dropping one layer at a time — and tiny continues that pattern to [32,16,8,4]. Minimal was added separately as a two-layer alternative [64,32], closer to a standard ResNet head with no wide expansion after global average pooling. The result is that minimal holds more parameters than tiny — 10,625 against 4,985 — despite sounding like the smaller of the two.)
+
 At seed 42, medium and small both beat large by a real-looking margin (R² 0.30-0.31 vs. 0.26, val loss down to 0.69), landing outside the 0.71-0.76 band every other experiment in this doc lands in, our first result that wasn't obviously noise. Tiny undershot large instead, suggesting a non-monotonic capacity/generalization curve with a sweet spot somewhere between ~28K and ~243K head params (small and medium).
 
 Reseeding large, medium, and small at seed 7 to check: the medium result didn't survive at all (0.7423, now the worst of the three, worse than large). Small still beat large in both seeds (0.6957 < 0.7324 at seed 42, 0.7104 < 0.7216 at seed 7), but the margin shrank sharply (0.037 to 0.011), and every seed 7 number landed back inside the historical 0.71-0.76 band.
