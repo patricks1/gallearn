@@ -228,6 +228,7 @@ class LazyGalaxyDataset(torch.utils.data.Dataset):
                 rs,
                 zero_channels=None,
                 noise_channels=None,
+                vmap_mode=None,
             ):
         '''
         zero_channels: channel indices to zero after scaling, for
@@ -245,6 +246,18 @@ class LazyGalaxyDataset(torch.utils.data.Dataset):
             "this channel held the signal" from "feeding conv1 a
             constant broke training". Reaches workers the same way
             zero_channels does.
+        vmap_mode: how to present the velocity map (channel 3).
+            None or 'normal': standard NaN-to-zero then standardize.
+            'mask-only': replace vmap with a binary gas-presence mask
+                (1.0 where gas, 0.0 elsewhere) before scaling; the
+                channel reaches the model as an unstandardized {0,1}
+                image, keeping the footprint but destroying all
+                kinematic information.
+            'kinematics-only': shuffle the vmap's velocity values
+                randomly among gas-present pixels before scaling;
+                the velocity distribution and footprint size are
+                preserved, but the spatial arrangement of velocities
+                is broken, destroying any kinematic gradient.
         '''
         self.hdf5_path = hdf5_path
         self.indices = indices
@@ -255,6 +268,7 @@ class LazyGalaxyDataset(torch.utils.data.Dataset):
         self.rs = rs
         self.zero_channels = zero_channels
         self.noise_channels = noise_channels
+        self.vmap_mode = vmap_mode
         self._file = None
 
     def __len__(self):
@@ -270,9 +284,33 @@ class LazyGalaxyDataset(torch.utils.data.Dataset):
         # Apply same transforms as sasinh_imgs_sscale_vmaps with precomputed
         # stats.
         x[:3] = torch.asinh(self.stretch * x[:3])
-        x[3][torch.isnan(x[3])] = 0.0
-        for c in range(4):
+        for c in range(3):
             x[c] = (x[c] - self.means[c]) / self.stds[c]
+
+        if self.vmap_mode == 'mask-only':
+            # Replace vmap with a binary gas-presence mask: 1.0 where
+            # gas is present (non-NaN), 0.0 elsewhere. Keeps the
+            # footprint but destroys all kinematic information. Skip
+            # standardization so the channel stays as literal {0,1}.
+            gas_mask = ~torch.isnan(x[3])
+            x[3] = gas_mask.float()
+        elif self.vmap_mode == 'kinematics-only':
+            # Shuffle vmap velocity values randomly within the gas
+            # footprint. Preserves the velocity distribution and total
+            # footprint size but breaks the spatial arrangement of
+            # velocities, destroying any kinematic gradient or
+            # coherent rotation signal.
+            gas_mask = ~torch.isnan(x[3])
+            if gas_mask.any():
+                vals = x[3][gas_mask]
+                x[3] = torch.zeros_like(x[3])
+                x[3][gas_mask] = vals[torch.randperm(vals.numel())]
+            else:
+                x[3] = torch.zeros_like(x[3])
+            x[3] = (x[3] - self.means[3]) / self.stds[3]
+        else:
+            x[3][torch.isnan(x[3])] = 0.0
+            x[3] = (x[3] - self.means[3]) / self.stds[3]
 
         # After scaling, so an ablated channel reaches the model as
         # zeros rather than as whatever value zero maps to once

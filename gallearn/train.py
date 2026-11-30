@@ -706,6 +706,7 @@ def main(
         train_orientations=None,
         zero_channels=None,
         noise_channels=None,
+        vmap_mode=None,
         tgt_type=None,
         dataset=None,
         scheduler_patience=None):
@@ -916,6 +917,12 @@ def main(
                 ' resumed run reuses the checkpoint\'s own recorded'
                 ' noise_channels.'
             )
+        if vmap_mode is not None:
+            raise ValueError(
+                'vmap_mode has no effect when resume_from is given.'
+                ' A resumed run reuses the checkpoint\'s own recorded'
+                ' vmap_mode.'
+            )
         if dataset is not None:
             raise ValueError(
                 'dataset has no effect when resume_from is given. A'
@@ -1079,6 +1086,7 @@ def main(
         tgt_type = saved_config.get('tgt_type')
         zero_channels = saved_config.get('zero_channels')
         noise_channels = saved_config.get('noise_channels')
+        vmap_mode = saved_config.get('vmap_mode')
         # Checkpoints predating scheduler_patience all ran the value
         # that was hardcoded at the time, 5.
         scheduler_patience = saved_config.get('scheduler_patience', 5)
@@ -1177,6 +1185,7 @@ def main(
         'train_orientations': train_orientations,
         'zero_channels': zero_channels,
         'noise_channels': noise_channels,
+        'vmap_mode': vmap_mode,
         'run_name': run_name,
         'wandb_run_id': wandb_run_id,
         'scheduler_patience': scheduler_patience,
@@ -1419,6 +1428,7 @@ def main(
         rs[train_idxs],
         zero_channels=zero_channels,
         noise_channels=noise_channels,
+        vmap_mode=vmap_mode,
     )
     val_dataset = preprocessing.LazyGalaxyDataset(
         hdf5_path,
@@ -1430,6 +1440,7 @@ def main(
         rs[val_idxs],
         zero_channels=zero_channels,
         noise_channels=noise_channels,
+        vmap_mode=vmap_mode,
     )
 
     # train_loader's shuffling order is controlled entirely by this

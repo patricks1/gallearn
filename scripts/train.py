@@ -219,6 +219,25 @@ if __name__ == '__main__':
             ' reuses the checkpoint\'s own recorded scheduler_patience'
         ),
     )
+    parser.add_argument(
+        '--vmap-mode',
+        type=str,
+        choices=['normal', 'mask-only', 'kinematics-only'],
+        default=None,
+        help=(
+            'How to present velocity map (channel 3) to the network.'
+            ' normal: standard NaN-to-zero then standardize (the'
+            ' default when omitted). mask-only: replace vmap with a'
+            ' binary gas-presence mask (1.0 where gas, 0.0'
+            ' elsewhere), keeping the footprint but destroying'
+            ' kinematic information. kinematics-only: shuffle vmap'
+            ' velocity values randomly within the gas footprint,'
+            ' preserving the velocity distribution and footprint size'
+            ' but destroying any kinematic gradient. Must be omitted'
+            ' when --resume is given, since a resumed run reuses the'
+            ' checkpoint\'s own recorded vmap_mode.'
+        ),
+    )
 
     args = parser.parse_args()
 
@@ -231,6 +250,10 @@ if __name__ == '__main__':
 
     use_scheduler = (
         None if args.no_scheduler is None else not args.no_scheduler
+    )
+
+    vmap_mode = (
+        None if args.vmap_mode == 'normal' else args.vmap_mode
     )
 
     gallearn.train.main(
@@ -252,4 +275,5 @@ if __name__ == '__main__':
         tgt_type=args.target,
         dataset=args.dataset,
         scheduler_patience=args.scheduler_patience,
+        vmap_mode=vmap_mode,
     )
