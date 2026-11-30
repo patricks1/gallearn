@@ -39,9 +39,9 @@ R² is in scaled space; it equals raw-space R² here because plain standardizati
 
 | head | head params | backbone params | R² (s42) | R² (s7) | R² (mean) | MAE (s42) | MAE (s7) | MAE (mean) |
 |------|-------------|-----------------|----------|---------|-----------|-----------|----------|------------|
-| minimal | 10,625 | 310,960 | 0.520 | 0.509 | 0.515 | 0.0175 | 0.0176 | 0.0175 |
-| small | 28,145 | 310,960 | 0.515 | 0.522 | 0.519 | 0.0174 | 0.0172 | 0.0173 |
 | medium | 243,137 | 310,960 | 0.513 | 0.526 | 0.520 | 0.0180 | 0.0177 | 0.0179 |
+| small | 28,145 | 310,960 | 0.515 | 0.522 | 0.519 | 0.0174 | 0.0172 | 0.0173 |
+| minimal | 10,625 | 310,960 | 0.520 | 0.509 | 0.515 | 0.0175 | 0.0176 | 0.0175 |
 
 The galfiltered R² (~0.51-0.52 across heads) sits roughly 10 percentage points below the unfiltered fgas R² (0.622/0.615). As with fdm, that gap is most likely a variance artifact rather than worse predictions, since galfiltering plausibly narrows the fgas target range and so shrinks the Var(y) denominator of R². Raw MAE is the fairer cross-population comparison. The svlogit galfiltered run (seed 7) reached a scaled-space R² of 0.598 at epoch 19, which looks like it beats plain_std but does not. That 0.598 is in sv_logit_std space, the same logit inflation that makes fdm's scaled R² misleading. Evaluated in raw fgas units the same checkpoint scores R² 0.448 and MAE 0.0188, both worse than every plain_std head (0.515-0.520 R², 0.017-0.018 MAE). The svlogit peak was a scaling artifact, not a real gain, quite apart from the metric crashes that led to [abandoning it][svlogit-fgas]. The head sweep is essentially flat. All three heads land at mean R² 0.515-0.520 with raw MAE ~0.017-0.018 gas-fraction units, small and medium edging minimal by less than the seed spread. Head size barely matters for galfiltered fgas.
 
@@ -51,11 +51,11 @@ Columns: scaled-space R² (sc.R²) and raw-space R² each per seed with mean, th
 
 | head | scaling | head params | backbone params | sc.R² (s42) | sc.R² (s7) | sc.R² (mean) | raw R² (s42) | raw R² (s7) | raw R² (mean) | MAE (s42) | MAE (s7) | MAE (mean) |
 |------|---------|-------------|-----------------|-------------|------------|--------------|--------------|-------------|---------------|-----------|-----------|------------|
-| minimal | logit_std | 10,625 | 310,960 | 0.461 | 0.448 | 0.455 | 0.233 | 0.147 | 0.190 | 0.0358 | 0.0355 | 0.0356 |
-| small | logit_std | 28,145 | 310,960 | 0.445 | 0.479 | 0.462 | 0.233 | 0.240 | 0.236 | 0.0355 | 0.0357 | 0.0356 |
 | medium | logit_std | 243,137 | 310,960 | 0.438 | 0.473 | 0.456 | 0.217 | 0.221 | 0.219 | 0.0373 | 0.0349 | 0.0361 |
-| minimal | plain_std | 10,625 | 310,960 | — | 0.273 | — | — | 0.273 | — | — | 0.0388 | — |
+| small | logit_std | 28,145 | 310,960 | 0.445 | 0.479 | 0.462 | 0.233 | 0.240 | 0.236 | 0.0355 | 0.0357 | 0.0356 |
+| minimal | logit_std | 10,625 | 310,960 | 0.461 | 0.448 | 0.455 | 0.233 | 0.147 | 0.190 | 0.0358 | 0.0355 | 0.0356 |
 | small | plain_std | 28,145 | 310,960 | — | 0.272 | — | — | 0.272 | — | — | 0.0370 | — |
+| minimal | plain_std | 10,625 | 310,960 | — | 0.273 | — | — | 0.273 | — | — | 0.0388 | — |
 
 Two of the logit_std runs show the distortion plainly, nearly tied in log-odds space (0.448 vs 0.445) yet split widely in raw space (0.147 vs 0.233). That gap is the logit transform's doing: the sigmoid inversion expands fdm's packed near-1 tail, so a small log-odds difference on the extreme galaxies maps to a large raw-space one. R² in log-odds space is a poor proxy for R² in raw space, and "best checkpoint by logit val loss" need not be the best by raw-space R².
 

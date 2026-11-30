@@ -222,20 +222,17 @@ if __name__ == '__main__':
     parser.add_argument(
         '--vmap-mode',
         type=str,
-        choices=['normal', 'mask-only', 'kinematics-only'],
+        choices=['normal', 'mask-only'],
         default=None,
         help=(
             'How to present velocity map (channel 3) to the network.'
             ' normal: standard NaN-to-zero then standardize (the'
             ' default when omitted). mask-only: replace vmap with a'
             ' binary gas-presence mask (1.0 where gas, 0.0'
-            ' elsewhere), keeping the footprint but destroying'
-            ' kinematic information. kinematics-only: shuffle vmap'
-            ' velocity values randomly within the gas footprint,'
-            ' preserving the velocity distribution and footprint size'
-            ' but destroying any kinematic gradient. Must be omitted'
-            ' when --resume is given, since a resumed run reuses the'
-            ' checkpoint\'s own recorded vmap_mode.'
+            ' elsewhere), keeping the footprint but destroying all'
+            ' kinematic information. Must be omitted when --resume is'
+            ' given, since a resumed run reuses the checkpoint\'s own'
+            ' recorded vmap_mode.'
         ),
     )
 

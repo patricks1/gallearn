@@ -253,11 +253,6 @@ class LazyGalaxyDataset(torch.utils.data.Dataset):
                 channel reaches the model as an unstandardized {0,1}
                 image, keeping the footprint but destroying all
                 kinematic information.
-            'kinematics-only': shuffle the vmap's velocity values
-                randomly among gas-present pixels before scaling;
-                the velocity distribution and footprint size are
-                preserved, but the spatial arrangement of velocities
-                is broken, destroying any kinematic gradient.
         '''
         self.hdf5_path = hdf5_path
         self.indices = indices
@@ -294,20 +289,6 @@ class LazyGalaxyDataset(torch.utils.data.Dataset):
             # standardization so the channel stays as literal {0,1}.
             gas_mask = ~torch.isnan(x[3])
             x[3] = gas_mask.float()
-        elif self.vmap_mode == 'kinematics-only':
-            # Shuffle vmap velocity values randomly within the gas
-            # footprint. Preserves the velocity distribution and total
-            # footprint size but breaks the spatial arrangement of
-            # velocities, destroying any kinematic gradient or
-            # coherent rotation signal.
-            gas_mask = ~torch.isnan(x[3])
-            if gas_mask.any():
-                vals = x[3][gas_mask]
-                x[3] = torch.zeros_like(x[3])
-                x[3][gas_mask] = vals[torch.randperm(vals.numel())]
-            else:
-                x[3] = torch.zeros_like(x[3])
-            x[3] = (x[3] - self.means[3]) / self.stds[3]
         else:
             x[3][torch.isnan(x[3])] = 0.0
             x[3] = (x[3] - self.means[3]) / self.stds[3]
