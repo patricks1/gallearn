@@ -13,7 +13,7 @@ Everything tried so far, newest first:
 - [Velocity-map ablation][vmap-ablation]: zeroing the vmap takes both targets to R² ≈ 0. The photometry carries nothing on its own. See [status.md][vmap-status] for the full writeup.
 - [Pre-head dropout, on against off][head-dropout]: no reproducible effect, the clean test the dropout post-mortem never ran.
 - [Epoch budget][epoch-budget]: 50 epochs was enough. Of twelve runs extended to 75, one improved, and it was the most constrained head.
-- [Head-size sweep on the new targets][head-sweep-new]: a ~10K parameter head matches or beats the ~2.99M one on both targets. Bottleneck width matters, parameter count barely does.
+- [Head-size sweep on the new targets][head-sweep-new]: a ~10K parameter head matches or beats the ~2.68M one on both targets. Bottleneck width matters, parameter count barely does.
 - [Ceiling check: fgas and fdm][ceiling-new]: mass and size alone reach val R² 0.354 on fdm, a far higher bar than sSFR's 0-0.04.
 
 
@@ -29,7 +29,7 @@ Before retraining, we ran the existing unfiltered models against the galfiltered
 
 The fdm models collapse to near-zero or negative $R^2$ on the galfiltered population because their predictions clamp to roughly 0.8-0.96 (median ~0.87) and never resolve the true near-1 tail, which reaches 0.998 — the clamping problem the [logit transform fix][fdm-logit] addresses. The fdm scatter plot (run on `fdm_head-small_seed7`) gave the first clear view of this. The fgas models keep moderate signal but fall well below their unfiltered val baseline (0.622/0.615).
 
-I originally cross-evaluated the small fdm head because at seed 7 it had the lowest unfiltered-val $R^2$ (77.3%) in the head-size sweep. That choice was immaterial: the gap to the minimal head's 76.7% mean is a rounding error against 339k params (small) vs 10k (minimal), and the small head's own mean of 76.6% is actually *below* minimal. I have now cross-evaluated the minimal fdm head for both seeds (above). Both fdm and fgas cross-evaluation scatter plots survive as `eval_regressor_galfiltered-split.pdf` alongside their respective checkpoints.
+I originally cross-evaluated the small fdm head because at seed 7 it had the lowest unfiltered-val $R^2$ (77.3%) in the head-size sweep. That choice was immaterial: the gap to the minimal head's 76.7% mean is a rounding error against 28k head params (small) vs 11k (minimal), and the small head's own mean of 76.6% is actually *below* minimal. I have now cross-evaluated the minimal fdm head for both seeds (above). Both fdm and fgas cross-evaluation scatter plots survive as `eval_regressor_galfiltered-split.pdf` alongside their respective checkpoints.
 
 We ran these first galfiltered-population training runs over roughly the same period as the fdm logit and svlogit experiments below. The training tables below show galfiltered training evaluated on the galfiltered val split, distinct from the cross-evaluation table above. For avg_sfr galfiltered results see [status_sfr.md][avgsfr-galfiltered].
 
@@ -37,11 +37,11 @@ We ran these first galfiltered-population training runs over roughly the same pe
 
 R² is in scaled space; it equals raw-space R² here because plain standardization is linear. MAE is in raw fgas units (intuitive space), from evaluate.py.
 
-| head | R² (s42) | R² (s7) | R² (mean) | MAE (s42) | MAE (s7) | MAE (mean) |
-|------|----------|---------|-----------|-----------|----------|------------|
-| minimal | 0.520 | 0.509 | 0.515 | 0.0175 | 0.0176 | 0.0175 |
-| small | 0.515 | 0.522 | 0.519 | 0.0174 | 0.0172 | 0.0173 |
-| medium | 0.513 | 0.526 | 0.520 | 0.0180 | 0.0177 | 0.0179 |
+| head | head params | backbone params | R² (s42) | R² (s7) | R² (mean) | MAE (s42) | MAE (s7) | MAE (mean) |
+|------|-------------|-----------------|----------|---------|-----------|-----------|----------|------------|
+| minimal | 10,625 | 310,960 | 0.520 | 0.509 | 0.515 | 0.0175 | 0.0176 | 0.0175 |
+| small | 28,145 | 310,960 | 0.515 | 0.522 | 0.519 | 0.0174 | 0.0172 | 0.0173 |
+| medium | 243,137 | 310,960 | 0.513 | 0.526 | 0.520 | 0.0180 | 0.0177 | 0.0179 |
 
 The galfiltered R² (~0.51-0.52 across heads) sits roughly 10 percentage points below the unfiltered fgas R² (0.622/0.615). As with fdm, that gap is most likely a variance artifact rather than worse predictions, since galfiltering plausibly narrows the fgas target range and so shrinks the Var(y) denominator of R². Raw MAE is the fairer cross-population comparison. The svlogit galfiltered run (seed 7) reached a scaled-space R² of 0.598 at epoch 19, which looks like it beats plain_std but does not. That 0.598 is in sv_logit_std space, the same logit inflation that makes fdm's scaled R² misleading. Evaluated in raw fgas units the same checkpoint scores R² 0.448 and MAE 0.0188, both worse than every plain_std head (0.515-0.520 R², 0.017-0.018 MAE). The svlogit peak was a scaling artifact, not a real gain, quite apart from the metric crashes that led to [abandoning it][svlogit-fgas]. The head sweep is essentially flat. All three heads land at mean R² 0.515-0.520 with raw MAE ~0.017-0.018 gas-fraction units, small and medium edging minimal by less than the seed spread. Head size barely matters for galfiltered fgas.
 
@@ -49,13 +49,13 @@ The galfiltered R² (~0.51-0.52 across heads) sits roughly 10 percentage points 
 
 Columns: scaled-space R² (sc.R²) and raw-space R² each per seed with mean, then raw-unit MAE per seed with mean. Means are shown only where both seeds exist.
 
-| head | scaling | sc.R² (s42) | sc.R² (s7) | sc.R² (mean) | raw R² (s42) | raw R² (s7) | raw R² (mean) | MAE (s42) | MAE (s7) | MAE (mean) |
-|------|---------|-------------|------------|--------------|--------------|-------------|---------------|-----------|-----------|------------|
-| minimal | logit_std | 0.461 | 0.448 | 0.455 | 0.233 | 0.147 | 0.190 | 0.0358 | 0.0355 | 0.0356 |
-| small | logit_std | 0.445 | 0.479 | 0.462 | 0.233 | 0.240 | 0.236 | 0.0355 | 0.0357 | 0.0356 |
-| medium | logit_std | 0.438 | 0.473 | 0.456 | 0.217 | 0.221 | 0.219 | 0.0373 | 0.0349 | 0.0361 |
-| minimal | plain_std | — | 0.273 | — | — | 0.273 | — | — | 0.0388 | — |
-| small | plain_std | — | 0.272 | — | — | 0.272 | — | — | 0.0370 | — |
+| head | scaling | head params | backbone params | sc.R² (s42) | sc.R² (s7) | sc.R² (mean) | raw R² (s42) | raw R² (s7) | raw R² (mean) | MAE (s42) | MAE (s7) | MAE (mean) |
+|------|---------|-------------|-----------------|-------------|------------|--------------|--------------|-------------|---------------|-----------|-----------|------------|
+| minimal | logit_std | 10,625 | 310,960 | 0.461 | 0.448 | 0.455 | 0.233 | 0.147 | 0.190 | 0.0358 | 0.0355 | 0.0356 |
+| small | logit_std | 28,145 | 310,960 | 0.445 | 0.479 | 0.462 | 0.233 | 0.240 | 0.236 | 0.0355 | 0.0357 | 0.0356 |
+| medium | logit_std | 243,137 | 310,960 | 0.438 | 0.473 | 0.456 | 0.217 | 0.221 | 0.219 | 0.0373 | 0.0349 | 0.0361 |
+| minimal | plain_std | 10,625 | 310,960 | — | 0.273 | — | — | 0.273 | — | — | 0.0388 | — |
+| small | plain_std | 28,145 | 310,960 | — | 0.272 | — | — | 0.272 | — | — | 0.0370 | — |
 
 Two of the logit_std runs show the distortion plainly, nearly tied in log-odds space (0.448 vs 0.445) yet split widely in raw space (0.147 vs 0.233). That gap is the logit transform's doing: the sigmoid inversion expands fdm's packed near-1 tail, so a small log-odds difference on the extreme galaxies maps to a large raw-space one. R² in log-odds space is a poor proxy for R² in raw space, and "best checkpoint by logit val loss" need not be the best by raw-space R².
 
@@ -126,22 +126,22 @@ The one that moved is the informative one. tiny is the most constrained head tes
 
 The first use of the new `--head-size` flag, which replaced the hardcoded head. Every run uses `--model resnet`, the avg_sfr split against each target's own dataset, lr=1e-3, batch_size=32, two seeds, 50 epochs then extended to 75 (see [epoch budget][epoch-budget]). Val R2 at each run's best checkpoint:
 
-| target | head | narrowest layer | head params | seed 42 | seed 7 | mean |
-|---|---|---|---|---|---|---|
-| fgas | minimal (64/32) | 32 | ~10K | 0.6228 | 0.6154 | 0.6191 |
-| fgas | tiny (32/16/8/4) | 4 | ~316K | 0.6163 | 0.6187 | 0.6175 |
-| fgas | small (128..8) | 8 | ~339K | 0.6150 | 0.6110 | 0.6130 |
-| fgas | large (2048..64) | 64 | ~2.99M | 0.6015 | 0.5701 | 0.5858 |
-| fdm | minimal (64/32) | 32 | ~10K | 0.7631 | 0.7694 | 0.7663 |
-| fdm | tiny (32/16/8/4) | 4 | ~316K | 0.7331 | 0.7618 | 0.7475 |
-| fdm | small (128..8) | 8 | ~339K | 0.7585 | 0.7728 | 0.7657 |
-| fdm | large (2048..64) | 64 | ~2.99M | 0.7523 | 0.7317 | 0.7420 |
+| target | head | narrowest layer | head params | backbone params | seed 42 | seed 7 | mean |
+|---|---|---|---|---|---|---|---|
+| fgas | minimal (64/32) | 32 | 10,625 | 310,960 | 0.6228 | 0.6154 | 0.6191 |
+| fgas | tiny (32/16/8/4) | 4 | 4,985 | 310,960 | 0.6163 | 0.6187 | 0.6175 |
+| fgas | small (128..8) | 8 | 28,145 | 310,960 | 0.6150 | 0.6110 | 0.6130 |
+| fgas | large (2048..64) | 64 | 2,675,073 | 310,960 | 0.6015 | 0.5701 | 0.5858 |
+| fdm | minimal (64/32) | 32 | 10,625 | 310,960 | 0.7631 | 0.7694 | 0.7663 |
+| fdm | tiny (32/16/8/4) | 4 | 4,985 | 310,960 | 0.7331 | 0.7618 | 0.7475 |
+| fdm | small (128..8) | 8 | 28,145 | 310,960 | 0.7585 | 0.7728 | 0.7657 |
+| fdm | large (2048..64) | 64 | 2,675,073 | 310,960 | 0.7523 | 0.7317 | 0.7420 |
 
 (fgas large seed 42 is `lively-morning-94`, reused rather than rerun. It ran 100 epochs and peaked at 40, inside this sweep's budget, so its best checkpoint is comparable.)
 
-**Verdict**: cutting the head from ~2.99M parameters to ~10K costs nothing and helps slightly. The large head posts the lowest mean on both targets, and comes last in three of the four target-seed combinations, losing only to fdm's tiny at seed 42. That is the one ordering here with real support. Among the three narrow heads on fgas the spread is 0.006, smaller than some within-config seed spreads, so they are indistinguishable there.
+**Verdict**: cutting the head from ~2.68M parameters to ~10K costs nothing and helps slightly. The large head posts the lowest mean on both targets, and comes last in three of the four target-seed combinations, losing only to fdm's tiny at seed 42. That is the one ordering here with real support. Among the three narrow heads on fgas the spread is 0.006, smaller than some within-config seed spreads, so they are indistinguishable there.
 
-Parameter count is not the operative variable. On fdm, tiny sits 0.019 below minimal while carrying 32 times more parameters. What separates them is the narrowest layer, 4 units against 32. A 4-dimensional bottleneck discards real information for a target this well determined, which fgas at 0.62 tolerates and fdm at 0.77 does not. The lesson is to avoid pinching the head, not to shrink it.
+Parameter count is not the operative variable. On fdm, tiny sits 0.019 below minimal despite being the smaller head (4,985 params against minimal's 10,625). What separates them is the narrowest layer, 4 units against 32. A 4-dimensional bottleneck discards real information for a target this well determined, which fgas at 0.62 tolerates and fdm at 0.77 does not. The lesson is to avoid pinching the head, not to shrink it.
 
 Even that reading deserves caution. tiny's gap to minimal on fdm swings from 0.030 at seed 42 to 0.008 at seed 7, and small's own seed spread is 0.014, so the direction holds on both seeds while the magnitude does not. This doc has declined to call weaker versions of that pattern a real effect before.
 

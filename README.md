@@ -136,6 +136,15 @@ Note: because Python keys the filename off the active conda environment,
 keep that environment name consistent across runs, or you will end up
 reading (or auto-creating) a different config file.
 
+`project_data_dir` and `models_dir` are the two keys for bulk storage.
+Datasets (HDF5) live under `project_data_dir`. Checkpoints live under
+`models_dir`, which `train.py` writes as
+`<models_dir>/<run_name>/checkpoint_epoch*.pt`. They are separate keys,
+so the two can sit on different disks, for example a local SSD for
+datasets and an external volume for checkpoints. When the loaded config
+omits `models_dir`, `config.py` fills it with the same default it uses
+for `project_data_dir` (`~/data` under the base env).
+
 ## Targets
 
 One dataset holds one target. `scripts/build_dataset.jl` takes which

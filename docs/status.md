@@ -8,20 +8,20 @@ Best val R² and intuitive-space MAE at best checkpoint, two seeds, from the mos
 
 **Galfiltered.** fdm R² is raw-space (scaled logit R² is not comparable).
 
-| target | architecture | head | R² (s42) | R² (s7) | R² (mean) | MAE (s42) | MAE (s7) | MAE (mean) | source |
-|--------|--------------|------|----------|---------|-----------|-----------|----------|------------|--------|
-| avg_sfr | ResNet | small (128..8) | 0.361 | 0.392 | 0.377 | 0.192 dex | 0.189 dex | 0.190 dex | [galfiltered avg_sfr][galfiltered-avgsfr] |
-| fgas | ResNet | minimal (64/32) | 0.520 | 0.509 | 0.515 | 0.0175 | 0.0176 | 0.0176 | [galfiltered fgas/fdm][galfiltered-runs] |
-| fdm | ResNet | minimal (64/32), logit | 0.233 | 0.147 | 0.190 | 0.0358 | 0.0355 | 0.0357 | [galfiltered fgas/fdm][galfiltered-runs] |
-| mtot_rhalfstar | ResNet | tiny (32/16/8/4) | 0.8218 | 0.8096 | 0.8157 | 0.3131 dex | 0.3107 dex | 0.3119 dex | [galfiltered mtot_rhalfstar][galfiltered-mtot] |
+| target | architecture | head | head params | backbone params | R² (s42) | R² (s7) | R² (mean) | MAE (s42) | MAE (s7) | MAE (mean) | source |
+|--------|--------------|------|-------------|-----------------|----------|---------|-----------|-----------|----------|------------|--------|
+| avg_sfr | ResNet | small (128..8) | 28,145 | 310,960 | 0.361 | 0.392 | 0.377 | 0.192 dex | 0.189 dex | 0.190 dex | [galfiltered avg_sfr][galfiltered-avgsfr] |
+| fgas | ResNet | minimal (64/32) | 10,625 | 310,960 | 0.520 | 0.509 | 0.515 | 0.0175 | 0.0176 | 0.0176 | [galfiltered fgas/fdm][galfiltered-runs] |
+| fdm | ResNet | minimal (64/32), logit | 10,625 | 310,960 | 0.233 | 0.147 | 0.190 | 0.0358 | 0.0355 | 0.0357 | [galfiltered fgas/fdm][galfiltered-runs] |
+| mtot_rhalfstar | ResNet | tiny (32/16/8/4) | 4,985 | 310,960 | 0.8218 | 0.8096 | 0.8157 | 0.3131 dex | 0.3107 dex | 0.3119 dex | [galfiltered mtot_rhalfstar][galfiltered-mtot] |
 
 **Unfiltered.**
 
-| target | architecture | head | R² (s42) | R² (s7) | R² (mean) | MAE (s42) | MAE (s7) | MAE (mean) | source |
-|--------|--------------|------|----------|---------|-----------|-----------|----------|------------|--------|
-| avg_sfr | ResNet | minimal (64/32, ~321K params) | 0.302 | 0.284 | 0.293 | 0.235 dex | 0.240 dex | 0.238 dex | [capacity sweep][head-sweep-sfr] |
-| fgas | ResNet | minimal (64/32, ~10K params) | 0.6228 | 0.6154 | 0.619 | 0.0367 | 0.0359 | 0.0363 | [head-size sweep][head-sweep-new] |
-| fdm | ResNet | minimal (64/32, ~10K params) | 0.7631 | 0.7694 | 0.766 | 0.0641 | 0.0658 | 0.0650 | [head-size sweep][head-sweep-new] (pre-logit) |
+| target | architecture | head | head params | backbone params | R² (s42) | R² (s7) | R² (mean) | MAE (s42) | MAE (s7) | MAE (mean) | source |
+|--------|--------------|------|-------------|-----------------|----------|---------|-----------|-----------|----------|------------|--------|
+| avg_sfr | ResNet | minimal (64/32) | 10,625 | 310,960 | 0.302 | 0.284 | 0.293 | 0.235 dex | 0.240 dex | 0.238 dex | [capacity sweep][head-sweep-sfr] |
+| fgas | ResNet | minimal (64/32) | 10,625 | 310,960 | 0.6228 | 0.6154 | 0.619 | 0.0367 | 0.0359 | 0.0363 | [head-size sweep][head-sweep-new] |
+| fdm | ResNet | minimal (64/32) | 10,625 | 310,960 | 0.7631 | 0.7694 | 0.766 | 0.0641 | 0.0658 | 0.0650 | [head-size sweep][head-sweep-new] (pre-logit) |
 
 ## Project status: the vmap carries the signal (2026-09-08)
 

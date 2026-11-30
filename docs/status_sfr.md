@@ -76,12 +76,12 @@ Everything tried so far, grouped by theme, newest first:
 
 These runs apply the galfiltered fdm split to the unfiltered avg_sfr HDF5, training on the avg_sfr values of the galfiltered galaxies. The split's source dataset is arbitrary; what matters is which galaxy IDs it selects.
 
-| head | val R² (s42) | val R² (s7) | mean R² |
-|------|-------------|------------|---------|
-| medium | 0.348 | 0.334 | 0.341 |
-| small | 0.361 | 0.392 | 0.377 |
-| minimal | 0.338 | 0.367 | 0.353 |
-| tiny | 0.334 | 0.336 | 0.335 |
+| head | head params | backbone params | val R² (s42) | val R² (s7) | mean R² |
+|------|-------------|-----------------|-------------|------------|---------|
+| medium | 243,137 | 310,960 | 0.348 | 0.334 | 0.341 |
+| small | 28,145 | 310,960 | 0.361 | 0.392 | 0.377 |
+| minimal | 10,625 | 310,960 | 0.338 | 0.367 | 0.353 |
+| tiny | 4,985 | 310,960 | 0.334 | 0.336 | 0.335 |
 
 I had originally only run tiny up to small. Then the monotonic increase in performance as I increased capacity made me it worth while to explore whether that trend continued into medium. However, small is the clear winner here, beating every other head on both seeds (0.361/0.392, mean 0.377) ahead of minimal (0.353), medium (0.341), and tiny (0.335). The ordering holds per-seed, not just in the mean, so it reads as a real effect rather than seed noise. The medium runs answer the open question the earlier single-seed table raised: going bigger than small does not help, medium lands below both small and minimal. This also differs from the unfiltered avg_sfr [capacity sweep][head-sweep] (small and minimal tied) and the fgas/fdm [head sweep][head-sweep-new] (minimal beat or tied small), so on galfiltered avg_sfr specifically the small head is genuinely the sweet spot. Seed 7 runs noticeably higher than seed 42 for the two strongest heads (small +0.031, minimal +0.029), a seed spread worth remembering. Direct comparison to the unfiltered backbone-dropout baseline (0.299/0.287) is not clean because the val populations differ, but the direction is consistent with galfiltering removing the noisiest galaxies.
 
@@ -178,13 +178,13 @@ That last point is the informative part, and it's the strongest evidence in this
 
 The head-width sweep above only touched the head; the conv backbone stayed fixed at `n_blocks_list=[1,1,1,1]`, `out_channels_list=[16,32,64,128]` (~311K backbone params) across every point tested so far. This sweep targets the backbone directly: `out_channels_list` shrunk to two smaller points, holding the small head (`[128,64,32,16,8]`, the one head-width point whose edge over large held up across both seeds) and `n_blocks_list=[1,1,1,1]` fixed, so only backbone width varies. Two seeds each, same split, lr=1e-3, batch_size=64, 50 epochs, `--model resnet`:
 
-| `out_channels_list` | backbone params | total params | seed 42 val loss / R² | seed 7 val loss / R² |
+| `out_channels_list` | backbone params | head params | seed 42 val loss / R² | seed 7 val loss / R² |
 |---|---|---|---|---|
-| `[16,32,64,128]` (baseline) | 310,960 | 339,105 | 0.6957 / 0.299 | 0.7104 / 0.287 |
-| `[8,16,32,64]` | 79,064 | 99,017 | 0.7595 / 0.250 | 0.7587 / 0.244 |
-| `[4,8,16,32]` | 20,428 | 36,285 | 0.8383 / 0.165 | 0.8415 / 0.157 |
+| `[16,32,64,128]` (baseline) | 310,960 | 28,145 | 0.6957 / 0.299 | 0.7104 / 0.287 |
+| `[8,16,32,64]` | 79,064 | 19,953 | 0.7595 / 0.250 | 0.7587 / 0.244 |
+| `[4,8,16,32]` | 20,428 | 15,857 | 0.8383 / 0.165 | 0.8415 / 0.157 |
 
-(The baseline row is the small-head point from the head-width sweep above, reused rather than rerun, since it's the exact same architecture and hyperparameters.)
+(The baseline row is the small-head point from the head-width sweep above, reused rather than rerun, since it's the exact same architecture and hyperparameters. The head is the same small spec in every row, but its parameter count drops with the backbone because the head's first layer is `LazyLinear`, sized to the pooled feature width, which equals the backbone's last `out_channels`.)
 
 Unlike the head-width sweep, this result isn't ambiguous: both smaller backbones land clearly outside the baseline's range on both seeds, with no reseed reversal, and generalization gets steadily worse as the backbone shrinks further.
 
@@ -192,19 +192,19 @@ Unlike the head-width sweep, this result isn't ambiguous: both smaller backbones
 
 ### Capacity sweep: head width (2026-07-19)
 
-`cnn.ResNet`'s head (`nn.LazyLinear(2048)` down through 1024, 256, 128, 64, to `N_out_channels`) turned out to hold about 87% of the whole model's parameters (~2.68M of ~2.99M total). `n_blocks_list` and `out_channels_list`, the two knobs the "Next candidates" section originally pointed at, barely move total capacity at all by comparison. So the real capacity-reduction lever here is the head's width, not the conv backbone. We shrank the head across three points, holding the backbone fixed at `n_blocks_list=[1,1,1,1]`, `out_channels_list=[16,32,64,128]`, same split, lr=1e-3, batch_size=64, 50 epochs, `--model resnet`:
+`cnn.ResNet`'s head (`nn.LazyLinear(2048)` down through 1024, 256, 128, 64, to `N_out_channels`) turned out to hold about 90% of the whole model's parameters (~2.68M of ~2.99M total). `n_blocks_list` and `out_channels_list`, the two knobs the "Next candidates" section originally pointed at, barely move total capacity at all by comparison. So the real capacity-reduction lever here is the head's width, not the conv backbone. We shrank the head across three points, holding the backbone fixed at `n_blocks_list=[1,1,1,1]`, `out_channels_list=[16,32,64,128]`, same split, lr=1e-3, batch_size=64, 50 epochs, `--model resnet`:
 
-| head widths | total params | seed 42 val loss / R² | seed 7 val loss / R² | mean R² |
-|---|---|---|---|---|
-| large (2048/1024/256/128/64) | ~2.99M | 0.7324 / 0.256 | 0.7216 / 0.267 | 0.262 |
-| medium (512/256/128/64/32) | ~554K | 0.6924 / 0.306 | 0.7423 / 0.251 | 0.279 |
-| small (128/64/32/16/8) | ~339K | 0.6957 / 0.299 | 0.7104 / 0.287 | 0.293 |
-| minimal (64/32) | ~321K | 0.6955 / 0.302 | 0.7135 / 0.284 | 0.293 |
-| tiny (32/16/8/4) | ~316K | 0.7919 / 0.200 | not run | — |
+| head widths | head params | backbone params | seed 42 val loss / R² | seed 7 val loss / R² | mean R² |
+|---|---|---|---|---|---|
+| large (2048/1024/256/128/64) | 2,675,073 | 310,960 | 0.7324 / 0.256 | 0.7216 / 0.267 | 0.262 |
+| medium (512/256/128/64/32) | 243,137 | 310,960 | 0.6924 / 0.306 | 0.7423 / 0.251 | 0.279 |
+| small (128/64/32/16/8) | 28,145 | 310,960 | 0.6957 / 0.299 | 0.7104 / 0.287 | 0.293 |
+| minimal (64/32) | 10,625 | 310,960 | 0.6955 / 0.302 | 0.7135 / 0.284 | 0.293 |
+| tiny (32/16/8/4) | 4,985 | 310,960 | 0.7919 / 0.200 | not run | — |
 
 (The large row's seed 42 result is `dropout_ab_fixed_resnet` from the dropout A/B above, reused as the capacity anchor since it's the exact same architecture and hyperparameters.)
 
-At seed 42, medium and small both beat large by a real-looking margin (R² 0.30-0.31 vs. 0.26, val loss down to 0.69), landing outside the 0.71-0.76 band every other experiment in this doc lands in, our first result that wasn't obviously noise. Tiny undershot large instead, suggesting a non-monotonic capacity/generalization curve with a sweet spot somewhere between ~339K and ~554K params.
+At seed 42, medium and small both beat large by a real-looking margin (R² 0.30-0.31 vs. 0.26, val loss down to 0.69), landing outside the 0.71-0.76 band every other experiment in this doc lands in, our first result that wasn't obviously noise. Tiny undershot large instead, suggesting a non-monotonic capacity/generalization curve with a sweet spot somewhere between ~28K and ~243K head params (small and medium).
 
 Reseeding large, medium, and small at seed 7 to check: the medium result didn't survive at all (0.7423, now the worst of the three, worse than large). Small still beat large in both seeds (0.6957 < 0.7324 at seed 42, 0.7104 < 0.7216 at seed 7), but the margin shrank sharply (0.037 to 0.011), and every seed 7 number landed back inside the historical 0.71-0.76 band.
 
