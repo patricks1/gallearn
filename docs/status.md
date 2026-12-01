@@ -55,7 +55,56 @@ Either way, one claim is already ruled out. These are not results about what gal
 If fdm survives kinematics-only and dies on mask-only, the dark-matter result is physics. If both targets follow the mask, both are measuring gas extent and the headline numbers do not mean what they appear to.
 
 
+### Mask-only ablation: the signal is in the gas footprint (2026-11-30)
+
+The mask-only experiment ran on all four galfiltered targets at two seeds
+each. It replaces channel 3 with a binary gas-presence mask (1.0 where
+gas, 0.0 elsewhere), keeping the spatial footprint of gas above the
+column-density threshold but stripping all velocity information. Each
+target used its flagship head (minimal for fgas, fdm, and avg_sfr; tiny
+for mtot_rhalfstar), so every baseline comparison is head-matched. See the
+per-target logs for details and run names.
+
+Val R² at best checkpoint (fdm in log-odds space):
+
+| target | head | base s42 | base s7 | mask-only s42 | mask-only s7 | Δ mean |
+|--------|------|----------|---------|---------------|--------------|--------|
+| fgas | minimal | 0.5203 | 0.5092 | 0.5293 | 0.5304 | +0.015 |
+| fdm (logit) | minimal | 0.4611 | 0.4483 | 0.4742 | 0.4833 | +0.025 |
+| mtot_rhalfstar | tiny | 0.8573 | 0.8608 | 0.8539 | 0.8359 | -0.014 |
+| avg_sfr | minimal | 0.338 | 0.367 | 0.2831 | 0.2930 | -0.065 |
+
+(avg_sfr baselines are from the head-size sweep; the small-head seed7 run
+reached 0.392 and seed42 does not exist in models_dir.)
+
+**Findings.** For fgas and fdm, mask-only matches or exceeds the
+baseline. The binary gas-presence footprint carries at least as much
+predictive power as the full velocity map. Kinematics add nothing, and
+the kinematic information may even introduce noise that hurts slightly.
+For mtot_rhalfstar, mask-only reaches mean 0.845 versus baseline 0.859, a
+gap of 0.014 that is small and consistent with the footprint accounting
+for most or all of the signal. For avg_sfr, mask-only is clearly below
+baseline (mean gap about 0.065), indicating that velocity information
+contributes real signal for predicting star formation rate.
+
+The result sharpens the vmap finding. The vmap channel encodes two
+things: where gas column density exceeds a threshold (the footprint), and
+the velocity values inside that footprint. For fgas, fdm, and likely
+mtot_rhalfstar, the footprint alone explains essentially all predictive
+power. For avg_sfr, kinematics contribute on top of the footprint. The
+photometric bands still contribute nothing across all targets.
+
+Two directions remain open. First, removing the minimum column-density
+threshold from the vmap construction would test whether kinematics from
+lower-density gas carry additional signal that the current threshold
+discards. Second, the mask-only result is itself a positive finding: a
+binary map of where gas column density exceeds a threshold predicts gas
+fraction, dark-matter fraction, and enclosed stellar mass almost as well
+as the full velocity map, using a quantity observers can access with
+resolved gas surveys without kinematic spectroscopy.
+
 <!-- Section links -->
+
 
 [backbone-dropout]: status_sfr.md#dropout-placement-dropout-in-the-backbone-2026-07-20
 [head-sweep-new]: status_fgas_fdm.md#head-size-sweep-on-the-new-targets-2026-09-08

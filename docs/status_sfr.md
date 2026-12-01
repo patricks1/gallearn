@@ -57,6 +57,7 @@ Everything already tested, and how it turned out, lives in the [experiment log][
 
 Everything tried so far, grouped by theme, newest first:
 
+- [Mask-only ablation: avg_sfr][mask-only-ablation]: unlike fgas, fdm, and mtot_rhalfstar, avg_sfr shows a real gap when kinematics are stripped, confirming that gas velocity information contributes to SFR prediction.
 - [Galfiltered training: avg_sfr][galfiltered-avgsfr]: avg_sfr results on the galfiltered population; see the [fgas and fdm experiment log][fgas-fdm-log] for fgas and fdm galfiltered results.
 - [Heteroscedastic regression head][het-head]: predicted variance correlates with actual error, but mostly because both track target magnitude. Little left once that's controlled for.
 - [sSFR target noise check][target-noise]: shot noise is too small to explain the ceiling. Real burstiness shows up between windows, but a 0.3 Gyr target made generalization worse, not better. Also covers the color baseline check.
@@ -70,6 +71,39 @@ Everything tried so far, grouped by theme, newest first:
 - [Ceiling check][ceiling]: `log10(Mstar)` + `Re` with no images gets val R² ≈ 0-0.04, so the CNN's ~0.24-0.31 is real signal.
 - [Regressor: earliest results][earliest]: pre-split-refactor runs, kept for history, confounded.
 - [Classifier: generalizes fine][classifier]: val F1 ≈ 0.97, not the problem. All effort below is the regressor.
+
+
+### Mask-only vmap ablation: avg_sfr (2026-11-30)
+
+The same mask-only experiment that ran on fgas, fdm, and mtot_rhalfstar
+(see [the overview][mask-only-overview] and [fgas/fdm log][mask-only-fgas-fdm]).
+Channel 3 replaced by a binary gas-presence mask at head-minimal, two
+seeds, run as `avg_sfr_head-minimal_galfiltered_mask-only-vmap_seed{N}`.
+
+Val R² at best checkpoint:
+
+| config | head | seed42 | seed7 | mean |
+|--------|------|--------|-------|------|
+| galfiltered baseline | minimal | 0.338 | 0.367 | 0.353 |
+| mask-only | minimal | 0.2831 | 0.2930 | 0.288 |
+
+(Minimal-head baseline from the [galfiltered head-size sweep][galfiltered-avgsfr]
+below. The best galfiltered head is small, which reached 0.361/0.392;
+the small-head seed42 run does not exist in models_dir.)
+
+Mask-only underperforms the minimal-head baseline by about 0.065 in mean
+R², and would underperform the small-head result by even more. This
+contrasts sharply with fgas and fdm, where the binary footprint matched
+or exceeded the baseline. For avg_sfr, gas kinematics carry information
+beyond what the footprint encodes. That makes physical sense: star
+formation rates are more directly tied to gas dynamics and turbulence
+(which velocity maps reflect) than to the mere presence of gas above a
+threshold, whereas gas fraction and dark-matter fraction both have strong
+leakage paths through gas morphology.
+
+avg_sfr is the one target in this project where kinematic spectroscopy of
+the gas adds real predictive power over a simple binary column-density
+map.
 
 
 ### Galfiltered training: avg_sfr (2026-10)
@@ -388,6 +422,9 @@ Whether this actually worked, whether the predicted uncertainty means anything, 
 [status]: #project-status-concluded-2026-07-22
 [considered]: #considered-and-set-aside-a-different-architecture
 [nll]: #appendix-what-is-gaussian-nll
+[mask-only-ablation]: #mask-only-vmap-ablation-avg_sfr-2026-11-30
+[mask-only-overview]: status.md#mask-only-ablation-the-signal-is-in-the-gas-footprint-2026-11-30
+[mask-only-fgas-fdm]: status_fgas_fdm.md#mask-only-vmap-ablation-2026-11-30
 [galfiltered-avgsfr]: #galfiltered-training-avg_sfr-2026-10
 [head-sweep-sfr]: #capacity-sweep-head-width-2026-07-19
 [fgas-fdm-log]: status_fgas_fdm.md#experiment-log

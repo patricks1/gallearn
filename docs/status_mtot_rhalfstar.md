@@ -8,6 +8,9 @@ experiments](status_sfr.md) for the full sSFR regression log, and
 
 ## Experiment log
 
+- [Mask-only ablation][mask-only-ablation]: binary gas-presence mask alone
+  explains nearly all the signal; the full-vmap baseline leads by only
+  0.014 mean R².
 - [Head-size sweep (galfiltered)][head-sweep]: tiny (mean R² 0.816)
   outperforms minimal (0.803) and small (0.802). Tiny is the flagship head.
 
@@ -54,6 +57,28 @@ map, or something specific to the galfiltered population, is an open
 question.
 
 
+### Mask-only vmap ablation (2026-11-30)
+
+Same experiment as for fgas and fdm (see [status_fgas_fdm.md][mask-only-fgas-fdm]):
+channel 3 replaced by a binary gas-presence mask at head-tiny, two
+seeds, run as `mtot_rhalfstar_head-tiny_galfiltered_mask-only-vmap_seed{N}`.
+
+Val R² at best checkpoint:
+
+| config | head | seed42 | seed7 | mean |
+|--------|------|--------|-------|------|
+| galfiltered baseline | tiny | 0.8573 | 0.8608 | 0.859 |
+| mask-only | tiny | 0.8539 | 0.8359 | 0.845 |
+
+Mask-only reaches mean 0.845 versus the full-vmap baseline at mean 0.859,
+a gap of 0.014 that is small and may reflect noise rather than a genuine
+kinematic contribution. The binary gas-presence footprint
+accounts for essentially all predictive signal, as it does for fgas and
+fdm.
+
+
 <!-- Section links -->
 
+[mask-only-ablation]: #mask-only-vmap-ablation-2026-11-30
+[mask-only-fgas-fdm]: status_fgas_fdm.md#mask-only-vmap-ablation-2026-11-30
 [head-sweep]: #head-size-sweep-galfiltered-2026-11-23

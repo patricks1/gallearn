@@ -6,6 +6,7 @@ Living document tracking experiments on gas fraction and dark-matter fraction. S
 
 Everything tried so far, newest first:
 
+- [Mask-only ablation][mask-only-ablation]: binary gas-presence mask alone matches or beats the full vmap for both fgas and fdm; kinematics contribute nothing.
 - [Galfiltered training: first runs][galfiltered-runs]: cross-evaluation of unfiltered models on the galfiltered split, then galfiltered training results for fgas and fdm; several gaps remain.
 - [SV-logit scaling for fgas: abandoned][svlogit-fgas]: exact zeros map to logit ≈ -10, far from the bulk, causing metric crashes; and in raw fgas units its best checkpoint underperforms plain_std, so the scaled-space R² peak was an artifact.
 - [fdm clamped predictions: switched to logit scaling][fdm-logit]: plain standardization clamps fdm predictions to ~0.8-0.96; logit resolves the near-1 tail.
@@ -15,6 +16,57 @@ Everything tried so far, newest first:
 - [Epoch budget][epoch-budget]: 50 epochs was enough. Of twelve runs extended to 75, one improved, and it was the most constrained head.
 - [Head-size sweep on the new targets][head-sweep-new]: a ~10K parameter head matches or beats the ~2.68M one on both targets. Bottleneck width matters, parameter count barely does.
 - [Ceiling check: fgas and fdm][ceiling-new]: mass and size alone reach val R² 0.354 on fdm, a far higher bar than sSFR's 0-0.04.
+
+
+### Mask-only vmap ablation (2026-11-30)
+
+The [vmap ablation][vmap-ablation] zeroed channel 3 entirely and found
+both targets collapse to R² ≈ 0. The mask-only experiment splits the
+channel's two components: channel 3 is replaced by a binary
+gas-presence mask (1.0 where gas column density exceeds `min_cden`,
+0.0 elsewhere), keeping the spatial footprint but destroying all
+kinematic information. Head-minimal, two seeds each, run as
+`fgas_head-minimal_galfiltered_mask-only-vmap_seed{N}` and
+`fdm_head-minimal_galfiltered_logit_mask-only-vmap_seed{N}`.
+
+Val R² at best checkpoint, compared against the minimal-head galfiltered
+baseline (fdm in log-odds space):
+
+| target | head | baseline s42 | baseline s7 | mask-only s42 | mask-only s7 | Δ mean |
+|--------|------|-------------|------------|---------------|--------------|--------|
+| fgas | minimal | 0.5203 | 0.5092 | 0.5293 | 0.5304 | +0.015 |
+| fdm (logit) | minimal | 0.4611 | 0.4483 | 0.4742 | 0.4833 | +0.025 |
+
+Mask-only exceeds the baseline on both targets at both seeds. The binary
+gas-presence footprint carries all the predictive signal for fgas and
+fdm. The velocity values inside that footprint contribute nothing; the
+head may actually be distracted by them. The [vmap ablation][vmap-ablation]
+already showed that zeroing the channel entirely collapses both targets
+to R² ≈ 0, so the footprint alone is both necessary and sufficient.
+
+For fgas this is the least surprising of the three targets. Gas fraction
+and gas extent are physically related: more massive, gas-rich galaxies
+have larger gas disks, and the binary mask encodes gas extent directly.
+Predicting gas fraction from the footprint of a gas column-density map
+approaches circular reasoning rather than a kinematic measurement.
+
+For fdm the result is more striking. Dark-matter fractions are physically
+related to the depth of the gravitational potential, which rotation
+curves measure kinematically. Decades of observational work use velocity
+fields for exactly this purpose. Yet the binary gas-presence mask alone
+explains the full predictive signal here. The likely reason is a leakage
+path through gas extent: more dark-matter-dominated galaxies retain more
+gas, and the mask encodes gas extent. The network is reading a
+morphological proxy for dark-matter content rather than doing kinematic
+mass modeling.
+
+Two follow-up directions remain open. Removing the minimum
+column-density threshold from the vmap would test whether kinematics
+from lower-density gas carry additional signal the current threshold
+discards. Alternatively, the mask-only finding is itself a publishable
+result: a binary gas-column-density map predicts both targets almost as
+well as the full velocity map, using a quantity accessible to resolved
+gas surveys without kinematic spectroscopy.
 
 
 ### Galfiltered training: first runs (2026-10)
@@ -169,6 +221,7 @@ Rows here are per image rather than per galaxy, so one galaxy appears about elev
 
 <!-- Section links -->
 
+[mask-only-ablation]: #mask-only-vmap-ablation-2026-11-30
 [galfiltered-runs]: #galfiltered-training-first-runs-2026-10
 [svlogit-fgas]: #sv-logit-scaling-for-fgas-abandoned-2026-10-07
 [fdm-logit]: #fdm-clamped-predictions-switched-to-logit-scaling-2026-10-06
