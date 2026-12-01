@@ -47,12 +47,12 @@ Those two components carry very different weight for the two targets. Predicting
 
 Either way, one claim is already ruled out. These are not results about what galaxy images show. Photometry contributes nothing here. Any framing of this work should say that gas velocity maps predict these quantities, not that images do.
 
-**The experiment that resolves it** splits the channel's two components, at head-small, two seeds each:
-
-- **Mask only**: replace the velocity values with a binary gas-presence mask. Keeps the footprint, destroys kinematics.
-- **Kinematics only**: keep velocity values but break the footprint's correspondence to gas extent, by shuffling values spatially within the mask or randomizing the mask's extent while preserving the velocity distribution.
-
-If fdm survives kinematics-only and dies on mask-only, the dark-matter result is physics. If both targets follow the mask, both are measuring gas extent and the headline numbers do not mean what they appear to.
+The mask-only experiment below resolves this. It replaces the velocity
+values with a binary gas-presence mask, keeping the footprint but
+destroying kinematics. The result is unambiguous: for fgas and fdm the mask alone beats the full
+vmap, and for mtot_rhalfstar it nearly matches it.
+Only avg_sfr shows a real gap, confirming that kinematics carry additional
+signal for star formation rate but not for the other three targets.
 
 
 ### Mask-only ablation: the signal is in the gas footprint (2026-11-30)
