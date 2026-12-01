@@ -94,14 +94,18 @@ mtot_rhalfstar, the footprint alone explains essentially all predictive
 power. For avg_sfr, kinematics contribute on top of the footprint. The
 photometric bands still contribute nothing across all targets.
 
-Two directions remain open. First, removing the minimum column-density
+Three directions remain open. First, removing the minimum column-density
 threshold from the vmap construction would test whether kinematics from
 lower-density gas carry additional signal that the current threshold
 discards. Second, the mask-only result is itself a positive finding: a
 binary map of where gas column density exceeds a threshold predicts gas
 fraction, dark-matter fraction, and enclosed stellar mass almost as well
 as the full velocity map, using a quantity observers can access with
-resolved gas surveys without kinematic spectroscopy.
+resolved gas surveys without kinematic spectroscopy. Third, the
+simulation may allow isolating specific gas phases (e.g. atomic HI,
+molecular) to produce a column-density map that corresponds more directly
+to what a real survey measures, which would strengthen the observational
+accessibility claim.
 
 <!-- Section links -->
 

@@ -60,13 +60,16 @@ gas, and the mask encodes gas extent. The network is reading a
 morphological proxy for dark-matter content rather than doing kinematic
 mass modeling.
 
-Two follow-up directions remain open. Removing the minimum
+Three follow-up directions remain open. Removing the minimum
 column-density threshold from the vmap would test whether kinematics
 from lower-density gas carry additional signal the current threshold
-discards. Alternatively, the mask-only finding is itself a publishable
-result: a binary gas-column-density map predicts both targets almost as
-well as the full velocity map, using a quantity accessible to resolved
-gas surveys without kinematic spectroscopy.
+discards. The mask-only finding is itself a publishable result: a binary
+gas-column-density map predicts both targets almost as well as the full
+velocity map, using a quantity accessible to resolved gas surveys without
+kinematic spectroscopy. That observational accessibility claim could be
+strengthened by isolating specific gas phases (e.g. atomic HI, molecular)
+in the simulation to produce a column-density map that corresponds more
+directly to what a real survey measures.
 
 
 ### Galfiltered training: first runs (2026-10)
