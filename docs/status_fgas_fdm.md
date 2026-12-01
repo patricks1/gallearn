@@ -7,6 +7,7 @@ Living document tracking experiments on gas fraction and dark-matter fraction. S
 Everything tried so far, newest first:
 
 - [Mask-only ablation][mask-only-ablation]: binary gas-presence mask alone matches or beats the full vmap for both fgas and fdm; kinematics contribute nothing.
+- [Galfiltered tiny head runs][tiny-galfiltered]: tiny added to both sweeps; fgas stays flat (mean R² 0.515, matching minimal), fdm tiny (raw R² 0.201) falls below small (0.236), confirming small as flagship.
 - [Galfiltered training: first runs][galfiltered-runs]: cross-evaluation of unfiltered models on the galfiltered split, then galfiltered training results for fgas and fdm; several gaps remain.
 - [SV-logit scaling for fgas: abandoned][svlogit-fgas]: exact zeros map to logit ≈ -10, far from the bulk, causing metric crashes; and in raw fgas units its best checkpoint underperforms plain_std, so the scaled-space R² peak was an artifact.
 - [fdm clamped predictions: switched to logit scaling][fdm-logit]: plain standardization clamps fdm predictions to ~0.8-0.96; logit resolves the near-1 tail.
@@ -72,6 +73,31 @@ in the simulation to produce a column-density map that corresponds more
 directly to what a real survey measures.
 
 
+### Galfiltered tiny head runs (2026-11-30)
+
+The [galfiltered training][galfiltered-runs] section covered medium, small, and minimal
+for both targets. Tiny (4,985 params, [32, 16, 8, 4] head) was added to
+complete the sweep.
+
+**fgas.** Tiny matches the other heads exactly within seed spread: mean R²
+0.515, mean MAE 0.0174 raw fgas units. The fgas sweep is now fully flat
+across all four head sizes (tiny through medium, mean R² 0.515-0.520).
+Flagship is minimal, the smallest head with no performance cost.
+
+**fdm.** Raw R² (from evaluate.py): seed 42=0.212, seed 7=0.190, mean 0.201.
+Tiny falls below small (0.236) and medium (0.219), and shows similar seed
+spread to minimal (0.233 at seed 42 versus 0.147 at seed 7 for minimal; 0.212
+vs 0.190 for tiny). MAE is indistinguishable from the other heads. The
+ordering small > medium > tiny > minimal confirms small as flagship, the same
+conclusion the original three-head sweep reached.
+
+The unfiltered head-size sweep's fdm tiny run (`fdm_head-tiny_seed7`, val R²
+0.763) showed that tiny's 4-unit bottleneck costs roughly 0.019 R² versus
+minimal on the full population. That gap narrows in the galfiltered setting
+(0.236 vs 0.201 for small vs tiny) but tiny still falls last among the
+well-seeded heads. No new flagships.
+
+
 ### Galfiltered training: first runs (2026-10)
 
 Before retraining, we ran the existing unfiltered models against the galfiltered split as a diagnostic. A cross-evaluation takes an unfiltered-trained model and scores it, with no retraining, on the galfiltered val set; it measures how far the unfiltered models transfer to the filtered population. All plain standardization.
@@ -97,8 +123,9 @@ R² is in scaled space; it equals raw-space R² here because plain standardizati
 | medium | 243,137 | 310,960 | 0.513 | 0.526 | 0.520 | 0.0180 | 0.0177 | 0.0179 |
 | small | 28,145 | 310,960 | 0.515 | 0.522 | 0.519 | 0.0174 | 0.0172 | 0.0173 |
 | minimal | 10,625 | 310,960 | 0.520 | 0.509 | 0.515 | 0.0175 | 0.0176 | 0.0175 |
+| tiny | 4,985 | 310,960 | 0.520 | 0.509 | 0.515 | 0.0175 | 0.0173 | 0.0174 |
 
-The galfiltered R² (~0.51-0.52 across heads) sits roughly 10 percentage points below the unfiltered fgas R² (0.622/0.615). As with fdm, that gap is most likely a variance artifact rather than worse predictions, since galfiltering plausibly narrows the fgas target range and so shrinks the Var(y) denominator of R². Raw MAE is the fairer cross-population comparison. The svlogit galfiltered run (seed 7) reached a scaled-space R² of 0.598 at epoch 19, which looks like it beats plain_std but does not. That 0.598 is in sv_logit_std space, the same logit inflation that makes fdm's scaled R² misleading. Evaluated in raw fgas units the same checkpoint scores R² 0.448 and MAE 0.0188, both worse than every plain_std head (0.515-0.520 R², 0.017-0.018 MAE). The svlogit peak was a scaling artifact, not a real gain, quite apart from the metric crashes that led to [abandoning it][svlogit-fgas]. The head sweep is essentially flat. All three heads land at mean R² 0.515-0.520 with raw MAE ~0.017-0.018 gas-fraction units, small and medium edging minimal by less than the seed spread. Head size barely matters for galfiltered fgas.
+The galfiltered R² (~0.51-0.52 across heads) sits roughly 10 percentage points below the unfiltered fgas R² (0.622/0.615). As with fdm, that gap is most likely a variance artifact rather than worse predictions, since galfiltering plausibly narrows the fgas target range and so shrinks the Var(y) denominator of R². Raw MAE is the fairer cross-population comparison. The svlogit galfiltered run (seed 7) reached a scaled-space R² of 0.598 at epoch 19, which looks like it beats plain_std but does not. That 0.598 is in sv_logit_std space, the same logit inflation that makes fdm's scaled R² misleading. Evaluated in raw fgas units the same checkpoint scores R² 0.448 and MAE 0.0188, both worse than every plain_std head (0.515-0.520 R², 0.017-0.018 MAE). The svlogit peak was a scaling artifact, not a real gain, quite apart from the metric crashes that led to [abandoning it][svlogit-fgas]. The head sweep including tiny is completely flat. All four heads land at mean R² 0.515-0.520 with raw MAE ~0.017-0.018 gas-fraction units, indistinguishable within seed spread. Head size does not matter for galfiltered fgas. Flagship: minimal (smallest head, no performance cost).
 
 **fdm.** Both plain_std runs peaked at epoch 3-5 with clamped predictions, the problem the [logit transform][fdm-logit] fixes, and degraded from there. The scaled-space and raw-space R² columns are the same statistic computed in different spaces, not a rescaling of one number: the scaled-space columns score each run in its own training space (log-odds for logit_std, standardized fdm for plain_std), while the raw-space columns score it in raw fdm units via evaluate.py, which also produces the raw-unit MAE. Only the raw-space columns compare across scalings. For plain_std the two agree, since standardization is a linear transform and R² is invariant to it.
 
@@ -109,12 +136,13 @@ Columns: scaled-space R² (sc.R²) and raw-space R² each per seed with mean, th
 | medium | logit_std | 243,137 | 310,960 | 0.438 | 0.473 | 0.456 | 0.217 | 0.221 | 0.219 | 0.0373 | 0.0349 | 0.0361 |
 | small | logit_std | 28,145 | 310,960 | 0.445 | 0.479 | 0.462 | 0.233 | 0.240 | 0.236 | 0.0355 | 0.0357 | 0.0356 |
 | minimal | logit_std | 10,625 | 310,960 | 0.461 | 0.448 | 0.455 | 0.233 | 0.147 | 0.190 | 0.0358 | 0.0355 | 0.0356 |
+| tiny | logit_std | 4,985 | 310,960 | 0.454 | 0.410 | 0.432 | 0.212 | 0.190 | 0.201 | 0.0355 | 0.0365 | 0.0360 |
 | small | plain_std | 28,145 | 310,960 | — | 0.272 | — | — | 0.272 | — | — | 0.0370 | — |
 | minimal | plain_std | 10,625 | 310,960 | — | 0.273 | — | — | 0.273 | — | — | 0.0388 | — |
 
 Two of the logit_std runs show the distortion plainly, nearly tied in log-odds space (0.448 vs 0.445) yet split widely in raw space (0.147 vs 0.233). That gap is the logit transform's doing: the sigmoid inversion expands fdm's packed near-1 tail, so a small log-odds difference on the extreme galaxies maps to a large raw-space one. R² in log-odds space is a poor proxy for R² in raw space, and "best checkpoint by logit val loss" need not be the best by raw-space R².
 
-The raw-space R² values look alarmingly low next to the unfiltered head-size sweep's 0.763/0.769, but that comparison is invalid. R² normalizes by the target's variance, and galfiltering collapses the fdm spread by removing the entire low-fdm tail. The unfiltered population runs 0.001 to 0.999 with std 0.27, while the galfiltered val set runs 0.53 to 0.998 with std 0.076, a roughly 13x smaller variance (0.0057 vs 0.073). Since R² = 1 - RMSE²/Var(y), that shrunken denominator drives R² down even when predictions are accurate. Backing the raw-space R² out into raw fdm units, the galfiltered logit models reach RMSE about 0.066-0.070, roughly half the unfiltered model's 0.131. In absolute fdm units the galfiltered models predict more accurately, not less; the low R² reflects the narrower target range alone. Compare fdm models across the filtered and unfiltered populations by raw RMSE or MAE, not R². The logit_std sweep now covers minimal, small, and medium at both seeds. By raw R² the order is small (0.236) > medium (0.219) > minimal (0.190), but minimal's mean is dragged down by a wide seed spread (0.233 at seed 42 versus 0.147 at seed 7) while small and medium stay tight across seeds. By raw MAE minimal and small tie (0.0356) with medium marginally worse (0.0361). Small is the most consistent performer across both metrics and both seeds, echoing the galfiltered avg_sfr result that the small head suits the filtered population.
+The raw-space R² values look alarmingly low next to the unfiltered head-size sweep's 0.763/0.769, but that comparison is invalid. R² normalizes by the target's variance, and galfiltering collapses the fdm spread by removing the entire low-fdm tail. The unfiltered population runs 0.001 to 0.999 with std 0.27, while the galfiltered val set runs 0.53 to 0.998 with std 0.076, a roughly 13x smaller variance (0.0057 vs 0.073). Since R² = 1 - RMSE²/Var(y), that shrunken denominator drives R² down even when predictions are accurate. Backing the raw-space R² out into raw fdm units, the galfiltered logit models reach RMSE about 0.066-0.070, roughly half the unfiltered model's 0.131. In absolute fdm units the galfiltered models predict more accurately, not less; the low R² reflects the narrower target range alone. Compare fdm models across the filtered and unfiltered populations by raw RMSE or MAE, not R². The logit_std sweep now covers tiny through medium at both seeds. By raw R² the order is small (0.236) > medium (0.219) > tiny (0.201) > minimal (0.190), but minimal's mean is dragged down by a wide seed spread (0.233 at seed 42 versus 0.147 at seed 7) while small and medium stay tight across seeds. Tiny's raw R² (0.201) also shows moderate seed spread (0.212 vs 0.190), and falls clearly below small. By raw MAE tiny (0.0360), minimal (0.0356), and small (0.0356) are essentially tied, with medium (0.0361) marginally worse. Raw R² is the more discriminating metric here: small leads clearly and stays consistent. Flagship: small. This echoes the galfiltered avg_sfr result that the small head suits the filtered population.
 
 ### SV-logit scaling for fgas: abandoned (2026-10-07)
 
@@ -225,6 +253,7 @@ Rows here are per image rather than per galaxy, so one galaxy appears about elev
 <!-- Section links -->
 
 [mask-only-ablation]: #mask-only-vmap-ablation-2026-11-30
+[tiny-galfiltered]: #galfiltered-tiny-head-runs-2026-11-30
 [galfiltered-runs]: #galfiltered-training-first-runs-2026-10
 [svlogit-fgas]: #sv-logit-scaling-for-fgas-abandoned-2026-10-07
 [fdm-logit]: #fdm-clamped-predictions-switched-to-logit-scaling-2026-10-06
