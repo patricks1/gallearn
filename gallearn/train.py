@@ -709,7 +709,8 @@ def main(
         vmap_mode=None,
         tgt_type=None,
         dataset=None,
-        scheduler_patience=None):
+        scheduler_patience=None,
+        es_patience=20):
     """
     Main training function.
 
@@ -878,6 +879,10 @@ def main(
         improve before halving the lr. Defaults to 5 on a fresh run.
         Checkpoints record what patience was used, so a resumed run
         always reuses it; must be omitted when resume_from is given.
+    es_patience : int
+        Number of consecutive epochs with no improvement in the
+        tracked val metric (loss for regressor, F1 for classifier)
+        before training halts early. Defaults to 20.
     """
     device = get_device()
     print('Using device: {0}'.format(device))
@@ -1189,6 +1194,7 @@ def main(
         'run_name': run_name,
         'wandb_run_id': wandb_run_id,
         'scheduler_patience': scheduler_patience,
+        'es_patience': es_patience,
     }
 
     # Load metadata (not the full image tensor) and resolve tgt_type
@@ -1567,6 +1573,8 @@ def main(
     else:
         best_metric = float('inf')
 
+    no_improve_count = 0
+
     for epoch in range(
             start_epoch, start_epoch + n_epochs):
         train_metrics = train_epoch(
@@ -1693,6 +1701,7 @@ def main(
         )
         if is_best:
             best_metric = val_value
+            no_improve_count = 0
             path = save_checkpoint(
                 model,
                 epoch,
@@ -1715,6 +1724,18 @@ def main(
                     best_metric_key, path
                 )
             )
+        else:
+            no_improve_count += 1
+            if no_improve_count >= es_patience:
+                print(
+                    'Epoch {0:3d} | Early stopping: no improvement'
+                    ' in {1} for {2} epochs.'.format(
+                        epoch,
+                        best_metric_key,
+                        es_patience,
+                    )
+                )
+                break
 
     # Save final checkpoint
     save_checkpoint(

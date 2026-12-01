@@ -220,6 +220,17 @@ if __name__ == '__main__':
         ),
     )
     parser.add_argument(
+        '--early-stopping',
+        type=int,
+        default=20,
+        dest='es_patience',
+        help=(
+            'Stop training after this many consecutive epochs with no'
+            ' improvement in the tracked val metric (default:'
+            ' %(default)s).'
+        ),
+    )
+    parser.add_argument(
         '--vmap-mode',
         type=str,
         choices=['normal', 'mask-only'],
@@ -273,4 +284,5 @@ if __name__ == '__main__':
         dataset=args.dataset,
         scheduler_patience=args.scheduler_patience,
         vmap_mode=vmap_mode,
+        es_patience=args.es_patience,
     )
