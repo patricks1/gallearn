@@ -11,8 +11,8 @@ Best val R² and intuitive-space MAE at best checkpoint, two seeds, from the mos
 | target | architecture | head | head params | backbone params | R² (s42) | R² (s7) | R² (mean) | MAE (s42) | MAE (s7) | MAE (mean) | source |
 |--------|--------------|------|-------------|-----------------|----------|---------|-----------|-----------|----------|------------|--------|
 | avg_sfr | ResNet | small (128..8) | 28,145 | 310,960 | 0.361 | 0.392 | 0.377 | 0.192 dex | 0.189 dex | 0.190 dex | [galfiltered avg_sfr][galfiltered-avgsfr] |
-| fgas | ResNet | minimal (64/32) | 10,625 | 310,960 | 0.520 | 0.509 | 0.515 | 0.0175 | 0.0176 | 0.0176 | [galfiltered fgas/fdm][galfiltered-runs] |
-| fdm | ResNet | minimal (64/32), logit | 10,625 | 310,960 | 0.233 | 0.147 | 0.190 | 0.0358 | 0.0355 | 0.0357 | [galfiltered fgas/fdm][galfiltered-runs] |
+| fgas | ResNet | tiny (32/16/8/4) | 4,985 | 310,960 | 0.520 | 0.509 | 0.515 | 0.0175 | 0.0173 | 0.0174 | [galfiltered fgas/fdm][galfiltered-runs] |
+| fdm | ResNet | small (128..8), logit | 28,145 | 310,960 | 0.233 | 0.240 | 0.236 | 0.0355 | 0.0357 | 0.0356 | [galfiltered fgas/fdm][galfiltered-runs] |
 | mtot_rhalfstar | ResNet | tiny (32/16/8/4) | 4,985 | 310,960 | 0.8218 | 0.8096 | 0.8157 | 0.3131 dex | 0.3107 dex | 0.3119 dex | [galfiltered mtot_rhalfstar][galfiltered-mtot] |
 
 **Unfiltered.**
@@ -61,8 +61,8 @@ The mask-only experiment ran on all four galfiltered targets at two seeds
 each. It replaces channel 3 with a binary gas-presence mask (1.0 where
 gas, 0.0 elsewhere), keeping the spatial footprint of gas above the
 column-density threshold but stripping all velocity information. Each
-target used its flagship head (minimal for fgas, fdm, and avg_sfr; tiny
-for mtot_rhalfstar), so every baseline comparison is head-matched. See the
+target used minimal except mtot_rhalfstar (tiny), so every baseline
+comparison is head-matched. See the
 per-target logs for details and run names.
 
 Val R² at best checkpoint (fdm in log-odds space):
