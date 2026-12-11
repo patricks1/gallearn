@@ -61,16 +61,19 @@ gas, and the mask encodes gas extent. The network is reading a
 morphological proxy for dark-matter content rather than doing kinematic
 mass modeling.
 
-Three follow-up directions remain open. Removing the minimum
-column-density threshold from the vmap would test whether kinematics
-from lower-density gas carry additional signal the current threshold
-discards. The mask-only finding is itself a publishable result: a binary
-gas-column-density map predicts both targets almost as well as the full
-velocity map, using a quantity accessible to resolved gas surveys without
-kinematic spectroscopy. That observational accessibility claim could be
-strengthened by isolating specific gas phases (e.g. atomic HI, molecular)
-in the simulation to produce a column-density map that corresponds more
-directly to what a real survey measures.
+Three follow-up directions remain open:
+
+1. Remove the minimum column-density threshold from the vmap to test
+   whether kinematics from lower-density gas carry additional signal the
+   current threshold discards.
+2. The mask-only finding is itself a publishable result: a binary
+   gas-column-density map predicts both targets almost as well as the
+   full velocity map, using a quantity accessible to resolved gas surveys
+   without kinematic spectroscopy.
+3. Check whether the simulation allows isolating specific gas phases
+   (e.g. atomic HI, molecular) to produce a column-density map that
+   corresponds more directly to what a real survey measures, which would
+   strengthen the observational accessibility claim.
 
 
 ### Galfiltered tiny head runs (2026-11-30)
@@ -114,7 +117,9 @@ I originally cross-evaluated the small fdm head because at seed 7 it had the low
 
 We ran these first galfiltered-population training runs over roughly the same period as the fdm logit and svlogit experiments below. The training tables below show galfiltered training evaluated on the galfiltered val split, distinct from the cross-evaluation table above. For avg_sfr galfiltered results see [status_sfr.md][avgsfr-galfiltered].
 
-**fgas.** These runs use the galfiltered fdm split against the galfiltered fgas HDF5. All plain standardization.
+#### fgas
+
+These runs use the galfiltered fdm split against the galfiltered fgas HDF5. All plain standardization.
 
 R² is in scaled space; it equals raw-space R² here because plain standardization is linear. MAE is in raw fgas units (intuitive space), from evaluate.py.
 
@@ -127,7 +132,9 @@ R² is in scaled space; it equals raw-space R² here because plain standardizati
 
 The galfiltered R² (~0.51-0.52 across heads) sits roughly 10 percentage points below the unfiltered fgas R² (0.622/0.615). As with fdm, that gap is most likely a variance artifact rather than worse predictions, since galfiltering plausibly narrows the fgas target range and so shrinks the Var(y) denominator of R². Raw MAE is the fairer cross-population comparison. The svlogit galfiltered run (seed 7) reached a scaled-space R² of 0.598 at epoch 19, which looks like it beats plain_std but does not. That 0.598 is in sv_logit_std space, the same logit inflation that makes fdm's scaled R² misleading. Evaluated in raw fgas units the same checkpoint scores R² 0.448 and MAE 0.0188, both worse than every plain_std head (0.515-0.520 R², 0.017-0.018 MAE). The svlogit peak was a scaling artifact, not a real gain, quite apart from the metric crashes that led to [abandoning it][svlogit-fgas]. The head sweep including tiny is completely flat. All four heads land at mean R² 0.515-0.520 with raw MAE ~0.017-0.018 gas-fraction units, indistinguishable within seed spread. Head size does not matter for galfiltered fgas. Flagship: minimal (smallest head, no performance cost).
 
-**fdm.** Both plain_std runs peaked at epoch 3-5 with clamped predictions, the problem the [logit transform][fdm-logit] fixes, and degraded from there. The scaled-space and raw-space R² columns are the same statistic computed in different spaces, not a rescaling of one number: the scaled-space columns score each run in its own training space (log-odds for logit_std, standardized fdm for plain_std), while the raw-space columns score it in raw fdm units via evaluate.py, which also produces the raw-unit MAE. Only the raw-space columns compare across scalings. For plain_std the two agree, since standardization is a linear transform and R² is invariant to it.
+#### fdm
+
+Both plain_std runs peaked at epoch 3-5 with clamped predictions, the problem the [logit transform][fdm-logit] fixes, and degraded from there. The scaled-space and raw-space R² columns are the same statistic computed in different spaces, not a rescaling of one number: the scaled-space columns score each run in its own training space (log-odds for logit_std, standardized fdm for plain_std), while the raw-space columns score it in raw fdm units via evaluate.py, which also produces the raw-unit MAE. Only the raw-space columns compare across scalings. For plain_std the two agree, since standardization is a linear transform and R² is invariant to it.
 
 Columns: scaled-space R² (sc.R²) and raw-space R² each per seed with mean, then raw-unit MAE per seed with mean. Means are shown only where both seeds exist.
 
