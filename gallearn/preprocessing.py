@@ -226,26 +226,17 @@ class LazyGalaxyDataset(torch.utils.data.Dataset):
                 stretch,
                 ys,
                 rs,
-                zero_channels=None,
                 noise_channels=None,
                 vmap_mode=None,
             ):
         '''
-        zero_channels: channel indices to zero after scaling, for
-            input ablations, or None to keep every channel. This
-            belongs to the dataset rather than to a caller-side
-            monkeypatch because a DataLoader with num_workers > 0
-            spawns worker processes that re-import this module and
-            would never see a patched __getitem__. Instance
-            attributes reach those workers, since the DataLoader
-            pickles the dataset itself (see __getstate__).
         noise_channels: channel indices to replace with fresh
             standard-normal noise after scaling, or None. A noise
-            channel carries nothing about the target, like a zeroed
-            one, but keeps conv1's input variance up, so it separates
-            "this channel held the signal" from "feeding conv1 a
-            constant broke training". Reaches workers the same way
-            zero_channels does.
+            channel carries nothing about the target but keeps
+            conv1's input variance up, so a performance drop points
+            at lost signal rather than a broken optimizer. Reaches
+            DataLoader workers because the DataLoader pickles the
+            dataset itself (see __getstate__).
         vmap_mode: how to present the velocity map (channel 3).
             None or 'normal': standard NaN-to-zero then standardize.
             'mask-only': replace vmap with a binary gas-presence mask
@@ -261,7 +252,6 @@ class LazyGalaxyDataset(torch.utils.data.Dataset):
         self.stretch = stretch
         self.ys = ys
         self.rs = rs
-        self.zero_channels = zero_channels
         self.noise_channels = noise_channels
         self.vmap_mode = vmap_mode
         self._file = None
@@ -292,13 +282,6 @@ class LazyGalaxyDataset(torch.utils.data.Dataset):
         else:
             x[3][torch.isnan(x[3])] = 0.0
             x[3] = (x[3] - self.means[3]) / self.stds[3]
-
-        # After scaling, so an ablated channel reaches the model as
-        # zeros rather than as whatever value zero maps to once
-        # standardized.
-        if self.zero_channels is not None:
-            for c in self.zero_channels:
-                x[c] = 0.
 
         # Fresh standard-normal noise on every read, so a given
         # galaxy gets a different field each epoch. Freezing one

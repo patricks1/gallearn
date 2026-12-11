@@ -246,6 +246,21 @@ if __name__ == '__main__':
             ' recorded vmap_mode.'
         ),
     )
+    parser.add_argument(
+        '--noise-channels',
+        type=int,
+        nargs='+',
+        default=None,
+        dest='noise_channels',
+        help=(
+            'Image channel indices to replace with fresh'
+            ' standard-normal noise after scaling, for input'
+            ' ablations (e.g. --noise-channels 0 1 2 to remove the'
+            ' ugr photometry bands). Redrawn on every read so the'
+            ' network cannot memorize a per-galaxy fingerprint. Must'
+            ' be omitted when --resume is given.'
+        ),
+    )
 
     args = parser.parse_args()
 
@@ -284,5 +299,6 @@ if __name__ == '__main__':
         dataset=args.dataset,
         scheduler_patience=args.scheduler_patience,
         vmap_mode=vmap_mode,
+        noise_channels=args.noise_channels,
         es_patience=args.es_patience,
     )

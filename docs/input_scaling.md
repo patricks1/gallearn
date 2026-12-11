@@ -36,10 +36,12 @@ Once a model exists, its checkpoint decides the stretch, not the constant. Resum
 
 ## Ablation channels
 
-`LazyGalaxyDataset` also takes `zero_channels` and `noise_channels` for input ablations, and it applies both after scaling.
-
-- A zeroed channel reaches the network as exactly 0, which in standardized units equals that channel's training mean.
-- A noise channel gets fresh standard-normal noise on every read, which matches the scale of a standardized channel and gives a galaxy a different field each epoch.
+`LazyGalaxyDataset` takes `noise_channels` for input ablations, applied
+after scaling. A noise channel gets fresh standard-normal noise on every
+read, matching the scale of a standardized channel and giving each galaxy
+a different field each epoch. A performance drop on a noise-channel run
+points at lost signal rather than a broken optimizer, since the channel
+keeps conv1's input variance up while carrying nothing about the target.
 
 ## Re
 

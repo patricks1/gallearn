@@ -704,7 +704,6 @@ def main(
         head_size=None,
         head_dropout=None,
         train_orientations=None,
-        zero_channels=None,
         noise_channels=None,
         vmap_mode=None,
         tgt_type=None,
@@ -858,22 +857,13 @@ def main(
         (dataset, split, scaling stats, val set) fixed; not meant
         for routine use, so there is no --train-orientations CLI
         flag, only this argument.
-    zero_channels : list of int, optional
-        Image channels to zero after scaling, in both the train and
-        val datasets, for input ablations (e.g. [3] to remove the
-        velocity map). Recorded in train_config so a run's wandb
-        config says which channels it actually trained on. Like
-        train_orientations, this is an experiment argument with no
-        CLI flag.
     noise_channels : list of int, optional
         Image channels to replace with fresh standard-normal noise
         after scaling, in both datasets, redrawn on every read so a
         frozen per-galaxy field can't turn into a memorizable
-        fingerprint. Same purpose as zero_channels, but it leaves
-        every conv1 input channel live with no dead kernel slice, so
-        it separates "this channel carried the signal" from anything
-        else zeroing a channel changes. Also an experiment argument
-        with no CLI flag, and also recorded in train_config.
+        fingerprint. A performance drop on a noise-channel run points
+        at lost signal rather than a broken optimizer. Recorded in
+        train_config.
     scheduler_patience : int, optional
         Number of epochs ReduceLROnPlateau waits for val loss to
         improve before halving the lr. Defaults to 5 on a fresh run.
@@ -906,21 +896,11 @@ def main(
                 ' checkpoint\'s already-filtered cached train_idxs'
                 ' rather than rebuilding them.'
             )
-        if zero_channels is not None:
-            raise ValueError(
-                'zero_channels has no effect when resume_from is'
-                ' given. A resumed run always reuses the'
-                ' checkpoint\'s own recorded zero_channels, since'
-                ' training on different input channels than the'
-                ' restored weights saw is a different experiment,'
-                ' not a continuation.'
-            )
         if noise_channels is not None:
             raise ValueError(
                 'noise_channels has no effect when resume_from is'
-                ' given, for the same reason as zero_channels. A'
-                ' resumed run reuses the checkpoint\'s own recorded'
-                ' noise_channels.'
+                ' given. A resumed run reuses the checkpoint\'s own'
+                ' recorded noise_channels.'
             )
         if vmap_mode is not None:
             raise ValueError(
@@ -1089,7 +1069,6 @@ def main(
         # which leaves it to be resolved from the dataset's own
         # attributes below, exactly as a fresh run would.
         tgt_type = saved_config.get('tgt_type')
-        zero_channels = saved_config.get('zero_channels')
         noise_channels = saved_config.get('noise_channels')
         vmap_mode = saved_config.get('vmap_mode')
         # Checkpoints predating scheduler_patience all ran the value
@@ -1188,7 +1167,6 @@ def main(
         'head_size': head_size,
         'head_dropout': head_dropout,
         'train_orientations': train_orientations,
-        'zero_channels': zero_channels,
         'noise_channels': noise_channels,
         'vmap_mode': vmap_mode,
         'run_name': run_name,
@@ -1432,7 +1410,6 @@ def main(
         stretch,
         targets[train_idxs],
         rs[train_idxs],
-        zero_channels=zero_channels,
         noise_channels=noise_channels,
         vmap_mode=vmap_mode,
     )
@@ -1444,7 +1421,6 @@ def main(
         stretch,
         targets[val_idxs],
         rs[val_idxs],
-        zero_channels=zero_channels,
         noise_channels=noise_channels,
         vmap_mode=vmap_mode,
     )
