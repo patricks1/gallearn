@@ -23,6 +23,7 @@ import json
 import os
 import pathlib
 import re
+import sys
 
 import h5py
 import matplotlib.backends.backend_pdf
@@ -255,6 +256,8 @@ def load_val_dataset(checkpoint, split_file_path):
         checkpoint.get('scaling_stretch', 1.e-5),
         targets[val_idxs],
         rs[val_idxs],
+        noise_channels=train_config.get('noise_channels'),
+        vmap_mode=train_config.get('vmap_mode'),
     )
 
     device = gallearn.train.get_device()
@@ -415,6 +418,7 @@ def plot_regression_scatter(
     y_pred = invert_target_scaling(
         outputs, target_stats, tgt_type
     ).flatten().numpy()
+    n_total = len(y_true)
 
     # A log axis can't show a non-positive value and a logit axis
     # can't show a value at or outside [0, 1]. Track ground-truth
@@ -461,26 +465,66 @@ def plot_regression_scatter(
                 spec.plot_scale,
             )
         )
-    if in_range is not None:
-        y_true = y_true[in_range]
-        y_pred = y_pred[in_range]
-        masses = masses[in_range]
-
+    # The intuitive-space metric covers every val point, never the
+    # plot's axis range. to_intuitive is the identity for fgas and
+    # fdm and log10 of an always-positive mass for mtot, so every
+    # point is finite and none is dropped. A target's to_intuitive
+    # can be undefined for some inputs, though (for a log scale, a
+    # non-positive value has no log10), which leaves a point with no
+    # finite intuitive value and so unable to enter the metric at
+    # all. R2 has no honest way to score a point it cannot place in
+    # that space, and flooring or silently dropping it would
+    # fabricate a number, so this halts loudly instead. It does not
+    # happen in practice.
     int_label = spec.intuitive_label or 'unscaled'
     y_int_true = spec.to_intuitive(y_true)
     y_int_pred = spec.to_intuitive(y_pred)
+    int_finite = np.isfinite(y_int_true) & np.isfinite(y_int_pred)
+    n_int_nonrep = int((~int_finite).sum())
+    if n_int_nonrep > 0:
+        print(
+            '\033[1;91m\n'
+            '================  METRIC ERROR  ================\n'
+            '{0} of {1} points have no finite {2}-space value\n'
+            '(the intuitive transform is undefined there), so\n'
+            'the {2} R2 cannot be computed over the full\n'
+            'population. R2 was not built for this, and\n'
+            'flooring or dropping these points would fabricate\n'
+            'a number. Halting instead.\n'
+            '==============================================='
+            '\033[0m'.format(n_int_nonrep, n_total, int_label),
+            file=sys.stderr,
+        )
+        raise ValueError(
+            '{0} point(s) non-representable in {1} space (the'
+            ' intuitive transform returns a non-finite value);'
+            ' refusing to report a {1} R2 over a truncated'
+            ' population.'.format(n_int_nonrep, int_label)
+        )
     int_metrics = gallearn.train.compute_regression_metrics(
         torch.tensor(y_int_pred, dtype=torch.float32),
         torch.tensor(y_int_true, dtype=torch.float32),
     )
+
+    # The scatter plot alone drops the in_range points, since a log
+    # axis cannot place a non-positive value and a logit axis cannot
+    # place one outside (0, 1). The metric above keeps every point.
+    if in_range is not None:
+        y_true_plot = y_true[in_range]
+        y_pred_plot = y_pred[in_range]
+        masses_plot = masses[in_range]
+    else:
+        y_true_plot = y_true
+        y_pred_plot = y_pred
+        masses_plot = masses
 
     # A galaxy absent from the mass CSV (see
     # gallearn.splitting.load_avg_sfr_csv) has a NaN mass; those
     # points still get plotted (point accuracy doesn't depend on
     # knowing the mass), just without a color, and are counted so
     # missing coverage isn't silently invisible.
-    has_mass = ~np.isnan(masses)
-    n_no_mass = len(masses) - has_mass.sum()
+    has_mass = ~np.isnan(masses_plot)
+    n_no_mass = len(masses_plot) - has_mass.sum()
     if n_no_mass > 0:
         print(
             'Note: {0} points have no stellar mass in the avg_sfrs'
@@ -489,19 +533,19 @@ def plot_regression_scatter(
 
     fig, ax = plt.subplots(figsize=(6.5, 6))
     ax.scatter(
-        y_true[~has_mass],
-        y_pred[~has_mass],
+        y_true_plot[~has_mass],
+        y_pred_plot[~has_mass],
         s=8,
         alpha=0.4,
         color='lightgray',
         label='no mass' if n_no_mass > 0 else None,
     )
     sc = ax.scatter(
-        y_true[has_mass],
-        y_pred[has_mass],
+        y_true_plot[has_mass],
+        y_pred_plot[has_mass],
         s=8,
         alpha=0.6,
-        c=np.log10(masses[has_mass]),
+        c=np.log10(masses_plot[has_mass]),
         cmap='viridis',
     )
     cbar = fig.colorbar(
@@ -511,8 +555,8 @@ def plot_regression_scatter(
     )
     if n_no_mass > 0:
         ax.legend(loc='upper left', fontsize='small')
-    lo = min(y_true.min(), y_pred.min())
-    hi = max(y_true.max(), y_pred.max())
+    lo = min(y_true_plot.min(), y_pred_plot.min())
+    hi = max(y_true_plot.max(), y_pred_plot.max())
     ax.plot([lo, hi], [lo, hi], 'k--', linewidth=1)
     if spec.plot_scale != 'linear':
         ax.set_xscale(spec.plot_scale)
@@ -565,7 +609,7 @@ def plot_regression_scatter(
             )
         )
     drop_note = (
-        '  [{0} excluded]'.format(', '.join(drop_parts))
+        '  [{0}; not plotted]'.format(', '.join(drop_parts))
         if drop_parts else ''
     )
     ax.set_title(
@@ -575,7 +619,7 @@ def plot_regression_scatter(
         ' [training space ({6})]\n'
         'R2={7:.3f}, RMSE={8:.3f}, MAE={9:.3f} [{10}]'.format(
             run_name,
-            len(y_true),
+            n_total,
             drop_note,
             metrics['r2'],
             metrics['rmse'],
