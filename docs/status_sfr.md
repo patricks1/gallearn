@@ -55,6 +55,8 @@ Everything already tested, and how it turned out, lives in the [experiment log][
 
 ## Experiment log
 
+All R² values in this log are scaled-space (asinh_std) at each run's best checkpoint unless labeled otherwise. For avg_sfr the asinh standardization is close to a log transform, so scaled-space R² closely tracks intuitive-space (dex) R²; the two do not diverge the way fdm's logit scaling does.
+
 Everything tried so far, grouped by theme, newest first:
 
 - [Mask-only ablation: avg_sfr][mask-only-ablation]: unlike fgas, fdm, and mtot_rhalfstar, avg_sfr shows a real gap when kinematics are stripped, confirming that gas velocity information contributes to SFR prediction.
@@ -80,7 +82,7 @@ The same mask-only experiment that ran on fgas, fdm, and mtot_rhalfstar
 Channel 3 replaced by a binary gas-presence mask at head-minimal, two
 seeds, run as `avg_sfr_head-minimal_galfiltered_mask-only-vmap_seed{N}`.
 
-Val R² at best checkpoint:
+Val scaled-space R² at best checkpoint:
 
 | config | head | seed42 | seed7 | mean |
 |--------|------|--------|-------|------|
@@ -110,7 +112,7 @@ map.
 
 These runs apply the galfiltered fdm split to the unfiltered avg_sfr HDF5, training on the avg_sfr values of the galfiltered galaxies. The split's source dataset is arbitrary; what matters is which galaxy IDs it selects.
 
-| head | head params | backbone params | val R² (s42) | val R² (s7) | mean R² |
+| head | head params | backbone params | sc.sp R² (s42) | sc.sp R² (s7) | sc.sp R² (mean) |
 |------|-------------|-----------------|-------------|------------|---------|
 | medium | 243,137 | 310,960 | 0.348 | 0.334 | 0.341 |
 | small | 28,145 | 310,960 | 0.361 | 0.392 | 0.377 |

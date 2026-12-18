@@ -19,13 +19,16 @@ experiments](status_sfr.md) for the full sSFR regression log, and
 
 Sweep of `--head-size` on the galfiltered mtot_rhalfstar dataset. Every
 run uses `--model resnet`, lr=1e-3, batch_size=32, 100 epochs,
-head_dropout=0.5, two seeds. Val R² and MAE at epoch 100. The wandb
+head_dropout=0.5, two seeds. Val scaled-space R² and MAE at epoch 100.
+For mtot_rhalfstar's log_std scaling, scaled-space R² equals
+intuitive-space R² (standardizing log values is linear, and R² is
+invariant to linear transforms). The wandb
 runs do not log a separate best-checkpoint summary key; with
 use_scheduler=true and patience=5 over 100 epochs the LR decays
 substantially before the end, so the final-epoch value is at or near
 the best.
 
-| head | narrowest layer | head params | backbone params | R² (s42) | R² (s7) | R² (mean) | MAE (s42) | MAE (s7) | MAE (mean) |
+| head | narrowest layer | head params | backbone params | sc.sp R² (s42) | sc.sp R² (s7) | sc.sp R² (mean) | MAE (s42) | MAE (s7) | MAE (mean) |
 |------|-----------------|-------------|-----------------|----------|---------|-----------|-----------|----------|------------|
 | small (128..8) | 8 | 28,145 | 310,960 | 0.7873 | 0.8175 | 0.8024 | 0.3404 dex | 0.3160 dex | 0.3282 dex |
 | minimal (64/32) | 32 | 10,625 | 310,960 | 0.7989 | 0.8073 | 0.8031 | 0.3092 dex | 0.3242 dex | 0.3167 dex |
@@ -63,7 +66,7 @@ Same experiment as for fgas and fdm (see [status_fgas_fdm.md][mask-only-fgas-fdm
 channel 3 replaced by a binary gas-presence mask at head-tiny, two
 seeds, run as `mtot_rhalfstar_head-tiny_galfiltered_mask-only-vmap_seed{N}`.
 
-Val R² at best checkpoint:
+Val scaled-space R² at best checkpoint:
 
 | config | head | seed42 | seed7 | mean |
 |--------|------|--------|-------|------|

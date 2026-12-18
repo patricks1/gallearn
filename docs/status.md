@@ -6,26 +6,26 @@ Living summary of where this project stands. See [sSFR experiments](status_sfr.m
 
 Best val R² and intuitive-space MAE at best checkpoint, two seeds, from the most recent clean experiment per target. MAE units differ by target (dex for avg_sfr and mtot_rhalfstar, raw fraction for fgas/fdm), so MAE does not compare across targets. The galfiltered and unfiltered rows are different val populations and do not compare either; note that the galfiltered models reach lower R² yet smaller MAE, the variance artifact described in the [fgas and fdm log](status_fgas_fdm.md).
 
-**Galfiltered.** fdm R² is raw-space (scaled logit R² is not comparable).
+**Galfiltered.** R² is intuitive-space (in.sp) for every row, which is the one metric comparable across targets. For fgas and mtot_rhalfstar it equals scaled-space R² because those scalings are linear. For avg_sfr the two differ only slightly, since asinh scaling is not exactly logarithmic. fdm sits well below its scaled logit R² of about 0.46, not because that number is wrong but because the logit training space weights the packed near-1 tail heavily while intuitive fraction space does not.
 
-| target | architecture | head | head params | backbone params | R² (s42) | R² (s7) | R² (mean) | MAE (s42) | MAE (s7) | MAE (mean) | source |
+| target | architecture | head | head params | backbone params | in.sp R² (s42) | in.sp R² (s7) | in.sp R² (mean) | MAE (s42) | MAE (s7) | MAE (mean) | source |
 |--------|--------------|------|-------------|-----------------|----------|---------|-----------|-----------|----------|------------|--------|
-| avg_sfr | ResNet | small (128..8) | 28,145 | 310,960 | 0.361 | 0.392 | 0.377 | 0.192 dex | 0.189 dex | 0.190 dex | [galfiltered avg_sfr][galfiltered-avgsfr] |
+| avg_sfr | ResNet | small (128..8) | 28,145 | 310,960 | 0.368 | 0.394 | 0.381 | 0.192 dex | 0.189 dex | 0.190 dex | [galfiltered avg_sfr][galfiltered-avgsfr] |
 | fgas | ResNet | tiny (32/16/8/4) | 4,985 | 310,960 | 0.520 | 0.509 | 0.515 | 0.0175 | 0.0173 | 0.0174 | [galfiltered fgas/fdm][galfiltered-runs] |
 | fdm | ResNet | small (128..8), logit | 28,145 | 310,960 | 0.233 | 0.240 | 0.236 | 0.0355 | 0.0357 | 0.0356 | [galfiltered fgas/fdm][galfiltered-runs] |
 | mtot_rhalfstar | ResNet | tiny (32/16/8/4) | 4,985 | 310,960 | 0.8218 | 0.8096 | 0.8157 | 0.3131 dex | 0.3107 dex | 0.3119 dex | [galfiltered mtot_rhalfstar][galfiltered-mtot] |
 
-**Unfiltered.**
+**Unfiltered.** R² is intuitive-space (in.sp) for every row. For fgas and fdm it equals scaled-space R² because both ran under plain standardization, which is linear. For avg_sfr the asinh scaling makes intuitive-space R² run a little below scaled-space.
 
-| target | architecture | head | head params | backbone params | R² (s42) | R² (s7) | R² (mean) | MAE (s42) | MAE (s7) | MAE (mean) | source |
+| target | architecture | head | head params | backbone params | in.sp R² (s42) | in.sp R² (s7) | in.sp R² (mean) | MAE (s42) | MAE (s7) | MAE (mean) | source |
 |--------|--------------|------|-------------|-----------------|----------|---------|-----------|-----------|----------|------------|--------|
-| avg_sfr | ResNet | minimal (64/32) | 10,625 | 310,960 | 0.302 | 0.284 | 0.293 | 0.235 dex | 0.240 dex | 0.238 dex | [capacity sweep][head-sweep-sfr] |
+| avg_sfr | ResNet | minimal (64/32) | 10,625 | 310,960 | 0.280 | 0.267 | 0.273 | 0.235 dex | 0.240 dex | 0.238 dex | [capacity sweep][head-sweep-sfr] |
 | fgas | ResNet | minimal (64/32) | 10,625 | 310,960 | 0.6228 | 0.6154 | 0.619 | 0.0367 | 0.0359 | 0.0363 | [head-size sweep][head-sweep-new] |
 | fdm | ResNet | minimal (64/32) | 10,625 | 310,960 | 0.7631 | 0.7694 | 0.766 | 0.0641 | 0.0658 | 0.0650 | [head-size sweep][head-sweep-new] (pre-logit) |
 
 ## Project status: the vmap carries the signal (2026-09-08)
 
-The first real experiments on the new targets landed a result that outranks everything else measured on them. Gas fraction and dark-matter fraction both look easy compared to sSFR, at val R2 ~0.62 and ~0.77 against an sSFR ceiling of ~0.31. Both numbers come entirely from one input channel. Zero the velocity map and performance on both targets falls to zero, reproducibly, on both seeds:
+The first real experiments on the new targets landed a result that outranks everything else measured on them. Gas fraction and dark-matter fraction both look easy compared to sSFR, at val scaled-space R² ~0.62 and ~0.77 against an sSFR ceiling of ~0.31 (all pre-logit plain_std models). Both numbers come entirely from one input channel. Zero the velocity map and performance on both targets falls to zero, reproducibly, on both seeds (scaled-space R²):
 
 | target | seed | with vmap | vmap zeroed | change |
 |---|---|---|---|---|
@@ -65,7 +65,7 @@ target used minimal except mtot_rhalfstar (tiny), so every baseline
 comparison is head-matched. See the
 per-target logs for details and run names.
 
-Val R² at best checkpoint (fdm in log-odds space):
+Val scaled-space R² at best checkpoint (fdm in logit space):
 
 | target | head | base s42 | base s7 | mask-only s42 | mask-only s7 | Δ mean |
 |--------|------|----------|---------|---------------|--------------|--------|
